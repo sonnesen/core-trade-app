@@ -1,0 +1,62 @@
+{
+  "realm": "my-realm",
+  "enabled": true,
+  "displayName": "My Realm",
+  "clients": [
+    {
+      "clientId": "my-client",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "my-secret",
+      "redirectUris": ["*"],
+      "serviceAccountsEnabled": true,
+      "protocol": "openid-connect",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": true
+    }
+  ],
+  "users": [
+    {
+      "username": "admin.test",
+      "enabled": true,
+      "firstName": "Admin",
+      "lastName": "Test",
+      "email": "admin.test@example.com",
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "AdminPass123!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": ["ADMIN", "default-roles-my-realm"]
+    }
+  ],
+  "roles": {
+    "realm": [
+      {
+        "name": "ADMIN",
+        "description": "Administrator"
+      },
+      {
+        "name": "OPERATOR",
+        "description": "Operator"
+      }
+    ]
+  },
+  "components": {
+    "org.keycloak.storage.UserStorageProvider": [
+      {
+        "name": "external-jdbc-users",
+        "providerId": "external-jdbc-user-storage",
+        "config": {
+          "priority": ["0"],
+          "enabled": ["true"],
+          "cachePolicy": ["NO_CACHE"]
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,201 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>com.sonnesen</groupId>
+  <artifactId>keycloak-user-storage</artifactId>
+  <version>1.0.0</version>
+
+  <name>keycloak-user-storage</name>
+
+  <properties>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <!--
+      21, não 25: o jar deste módulo roda dentro do processo do Keycloak, cuja imagem
+      quay.io/keycloak/keycloak:26.0.0 embute JDK 21 (não 25). Compilar para bytecode 25 gera um
+      class file que a JVM 21 do container não consegue nem carregar - o Quarkus/Jandex mascara
+      esse erro como um NullPointerException enganoso em OpenContainerPathTree.getRoots durante
+      "kc.sh build" (bug conhecido: keycloak/keycloak#36482, quarkusio/quarkus#45650), em vez de
+      reportar o UnsupportedClassVersionError real. O restante do repo (customer-service,
+      order-service) pode continuar em 25 normalmente - só este módulo roda dentro do Keycloak.
+    -->
+    <maven.compiler.source>21</maven.compiler.source>
+    <maven.compiler.target>21</maven.compiler.target>
+    <keycloak.version>26.0.0</keycloak.version>
+    <postgresql.version>42.7.13</postgresql.version>
+    <jboss.logging.version>3.6.3.Final</jboss.logging.version>
+    <jbcrypt.version>0.4</jbcrypt.version>
+    <hikaricp.version>7.1.0</hikaricp.version>
+    <junit.version>5.11.4</junit.version>
+    <mockito.version>5.14.2</mockito.version>
+  </properties>
+
+  <dependencies>
+    <!-- Core do Keycloak -->
+    <dependency>
+      <groupId>org.keycloak</groupId>
+      <artifactId>keycloak-core</artifactId>
+      <version>${keycloak.version}</version>
+      <scope>provided</scope>
+    </dependency>
+
+    <!-- SPI para storage providers -->
+    <dependency>
+      <groupId>org.keycloak</groupId>
+      <artifactId>keycloak-server-spi</artifactId>
+      <version>${keycloak.version}</version>
+      <scope>provided</scope>
+    </dependency>
+
+    <!-- SPI para serviços (ex: autenticação) -->
+    <dependency>
+      <groupId>org.keycloak</groupId>
+      <artifactId>keycloak-server-spi-private</artifactId>
+      <version>${keycloak.version}</version>
+      <scope>provided</scope>
+    </dependency>
+
+    <!-- Model storage do Keycloak -->
+    <dependency>
+      <groupId>org.keycloak</groupId>
+      <artifactId>keycloak-model-storage</artifactId>
+      <version>${keycloak.version}</version>
+      <scope>provided</scope>
+    </dependency>
+
+    <!--
+      Driver PostgreSQL - scope "provided": o próprio runtime do Keycloak (extensão Quarkus
+      quarkus-jdbc-postgresql) já embute o driver em /opt/keycloak/lib/lib/main. Bundlar uma
+      segunda cópia no nosso fat jar (mesmo em versão próxima) faz duas classes org.postgresql.*
+      concorrerem no classpath do Quarkus durante "kc.sh build", o que quebra a fase de augment
+      com um ClassNotFoundException/conflito de classe mascarado por uma NullPointerException de
+      logging (bug conhecido: keycloak/keycloak#36482, quarkusio/quarkus#45650) - a mensagem real
+      nunca chega a ser exibida.
+    -->
+    <dependency>
+      <groupId>org.postgresql</groupId>
+      <artifactId>postgresql</artifactId>
+      <version>${postgresql.version}</version>
+      <scope>provided</scope>
+    </dependency>
+
+    <dependency>
+      <groupId>com.zaxxer</groupId>
+      <artifactId>HikariCP</artifactId>
+      <version>${hikaricp.version}</version>
+    </dependency>
+
+    <!-- Hash de senha (bcrypt) -->
+    <dependency>
+      <groupId>org.mindrot</groupId>
+      <artifactId>jbcrypt</artifactId>
+      <version>${jbcrypt.version}</version>
+    </dependency>
+
+    <!-- Para logging no Keycloak -->
+    <dependency>
+      <groupId>org.jboss.logging</groupId>
+      <artifactId>jboss-logging</artifactId>
+      <version>${jboss.logging.version}</version>
+      <scope>provided</scope>
+    </dependency>
+
+    <!-- Testes -->
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <version>${junit.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.mockito</groupId>
+      <artifactId>mockito-core</artifactId>
+      <version>${mockito.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.mockito</groupId>
+      <artifactId>mockito-junit-jupiter</artifactId>
+      <version>${mockito.version}</version>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <version>3.14.0</version>
+        <configuration>
+          <release>${maven.compiler.source}</release>
+        </configuration>
+      </plugin>
+
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <version>3.5.2</version>
+        <configuration>
+          <!-- Byte Buddy (usado pelo Mockito para gerar mocks) ainda não tem suporte oficial ao
+               bytecode do Java 25 nesta versão do Mockito; a flag experimental libera o suporte
+               preliminar. Sem isso, qualquer @Mock de uma classe concreta falha com
+               "Java 25 (69) is not supported by the current version of Byte Buddy". -->
+          <argLine>-Dnet.bytebuddy.experimental=true</argLine>
+        </configuration>
+      </plugin>
+
+      <!--
+        Gera um fat/uber jar com as dependências de runtime (postgresql, HikariCP, jbcrypt)
+        embutidas, já que o Keycloak carrega cada provider jar em um classloader isolado que
+        não enxerga o classpath de outros jars em providers/. As dependências do Keycloak
+        (scope=provided) ficam automaticamente fora do jar final, pois já são fornecidas pelo
+        próprio servidor em runtime.
+
+        Usamos shade (não assembly) por causa do ServicesResourceTransformer: ele faz merge dos
+        arquivos META-INF/services/* de múltiplos jars (o nosso, que registra o
+        UserStorageProviderFactory, e o do driver postgresql, que registra java.sql.Driver) em
+        vez de um sobrescrever o outro.
+      -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-shade-plugin</artifactId>
+        <version>3.6.0</version>
+        <executions>
+          <execution>
+            <phase>package</phase>
+            <goals>
+              <goal>shade</goal>
+            </goals>
+            <configuration>
+              <transformers>
+                <transformer implementation="org.apache.maven.plugins.shade.resource.ServicesResourceTransformer" />
+              </transformers>
+              <!--
+                O driver do PostgreSQL é um Multi-Release JAR (META-INF/versions/9,
+                META-INF/versions/11), mas o shade plugin copia esse conteúdo para o jar final
+                sem preservar o atributo "Multi-Release: true" no manifest. O resultado confunde
+                o scanner de classpath do Quarkus (usado pelo Keycloak) ao processar providers/,
+                que falha com NullPointerException em OpenContainerPathTree.getRoots() durante o
+                "kc.sh build". Excluímos esse conteúdo - não precisamos das otimizações
+                específicas de Java 9/11 do driver, só do fallback padrão.
+              -->
+              <filters>
+                <filter>
+                  <artifact>*:*</artifact>
+                  <excludes>
+                    <exclude>module-info.class</exclude>
+                    <exclude>META-INF/versions/**</exclude>
+                  </excludes>
+                </filter>
+              </filters>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+</project>

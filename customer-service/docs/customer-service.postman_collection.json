@@ -1,0 +1,529 @@
+{
+  "info": {
+    "_postman_id": "ff80cdd7-751b-4813-805f-9d6bbaf25c3a",
+    "name": "customer-service",
+    "description": "Postman collection for **customer-service** (`https://localhost:8081`, base path `/v1/customers`).\\n\\nReplaces the old `docs/requests.http` VS Code REST Client file.\\n\\n### Roles\\n- `GET` endpoints: any authenticated user.\\n- `POST` / `PUT` / `DELETE`: `ROLE_ADMIN` or `ROLE_OPERATOR`.\\n\\n### How to run\\nRun **0. Auth / Get Token (Keycloak)** first (or run the whole collection with the Collection Runner, top to bottom) to populate `access_token`. `1. Customers - Happy Path` then creates, reads, updates and soft-deletes one customer; `2. Customers - Negative Tests` exercises the 401/409/404 error cases.\\n\\n---\\n### mTLS setup (required before any request here will succeed)\\nEvery backend service enforces mutual TLS (`server.ssl.client-auth: need`), so Postman must present a client certificate or the TLS handshake fails before your request (or even the JWT check) is ever evaluated:\\n\\n1. Open Postman **Settings -> Certificates** and add a Client Certificate for `localhost` on `8081`, using `certificates/customer-service/customer-service.p12` (PFX password: `changeit`).\\n2. The server certs are signed by a local CA that isn't in your OS/Postman trust store by default. Either import `certificates/ca/ca.crt` under **Settings -> Certificates -> CA Certificates**, or (simpler for local dev) turn off **Settings -> General -> SSL certificate verification**.\\n3. All paths above are relative to the repo root `core-trade-app/`.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{access_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "keycloak_url",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "realm",
+      "value": "my-realm",
+      "type": "string"
+    },
+    {
+      "key": "client_id",
+      "value": "my-client",
+      "type": "string"
+    },
+    {
+      "key": "client_secret",
+      "value": "my-secret",
+      "type": "string"
+    },
+    {
+      "key": "username",
+      "value": "admin.test",
+      "type": "string"
+    },
+    {
+      "key": "password",
+      "value": "AdminPass123!",
+      "type": "string"
+    },
+    {
+      "key": "access_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "base_url",
+      "value": "https://localhost:8081",
+      "type": "string"
+    },
+    {
+      "key": "customer_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "customer_email",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "0. Auth",
+      "item": [
+        {
+          "name": "Get Token (Keycloak)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
+            "url": {
+              "raw": "{{keycloak_url}}/realms/{{realm}}/protocol/openid-connect/token",
+              "host": [
+                "{{keycloak_url}}"
+              ],
+              "path": [
+                "realms",
+                "{{realm}}",
+                "protocol",
+                "openid-connect",
+                "token"
+              ]
+            },
+            "description": "Obtains an OAuth2 access token from Keycloak using the Resource Owner Password Credentials grant (realm `my-realm`, test user `admin.test`, which holds both ADMIN and OPERATOR realm roles). Run this request first (or run the whole collection top-to-bottom) — its Tests script stores the token in the `access_token` collection variable, which every other request in this collection uses as its Bearer token.",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password",
+                  "type": "text"
+                },
+                {
+                  "key": "client_id",
+                  "value": "{{client_id}}",
+                  "type": "text"
+                },
+                {
+                  "key": "client_secret",
+                  "value": "{{client_secret}}",
+                  "type": "text"
+                },
+                {
+                  "key": "username",
+                  "value": "{{username}}",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "{{password}}",
+                  "type": "text"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Nothing to prepare; token request uses collection variables directly."
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Keycloak token endpoint returns 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "let json = {};",
+                  "pm.test(\"Response body is valid JSON with access_token\", function () {",
+                  "    json = pm.response.json();",
+                  "    pm.expect(json.access_token).to.be.a(\"string\").and.to.have.lengthOf.above(10);",
+                  "});",
+                  "",
+                  "if (json.access_token) {",
+                  "    pm.collectionVariables.set(\"access_token\", json.access_token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "1. Customers - Happy Path",
+      "item": [
+        {
+          "name": "List Customers",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/v1/customers",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "v1",
+                "customers"
+              ]
+            },
+            "description": "Any authenticated user (any role) can list customers."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Response is an array\", function () { pm.expect(pm.response.json()).to.be.an(\"array\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Customer",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/v1/customers",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "v1",
+                "customers"
+              ]
+            },
+            "description": "Requires ROLE_ADMIN or ROLE_OPERATOR. Generates a unique email per run (pre-request script) so this collection can be re-run without hitting a 409 by accident; the negative-tests folder reuses this same email on purpose to trigger the duplicate-email 409.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"Novo Cliente\",\n    \"email\": \"{{customer_email}}\",\n    \"phone\": \"11999999999\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"customer_email\", \"cliente.\" + Date.now() + \"@example.com\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", function () { pm.response.to.have.status(201); });",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Response has an id\", function () { pm.expect(json.id).to.be.a(\"string\").and.not.empty; });",
+                  "pm.collectionVariables.set(\"customer_id\", json.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Customer by Id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/v1/customers/{{customer_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "v1",
+                "customers",
+                "{{customer_id}}"
+              ]
+            },
+            "description": "Fetches the customer created above."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Id matches\", function () { pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get(\"customer_id\")); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Customer",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/v1/customers/{{customer_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "v1",
+                "customers",
+                "{{customer_id}}"
+              ]
+            },
+            "description": "Requires ROLE_ADMIN or ROLE_OPERATOR. Full update including the `enabled` flag.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"Novo Cliente Atualizado\",\n    \"email\": \"{{customer_email}}\",\n    \"phone\": \"11999999999\",\n    \"enabled\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Name was updated\", function () { pm.expect(pm.response.json().name).to.eql(\"Novo Cliente Atualizado\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete Customer (soft-disable)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/v1/customers/{{customer_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "v1",
+                "customers",
+                "{{customer_id}}"
+              ]
+            },
+            "description": "Requires ROLE_ADMIN or ROLE_OPERATOR. Soft-delete: sets enabled=false, the row is NOT removed."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Customer by Id (confirm disabled)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/v1/customers/{{customer_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "v1",
+                "customers",
+                "{{customer_id}}"
+              ]
+            },
+            "description": "Confirms the customer still exists but is now disabled (soft-delete, never hard-delete)."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"enabled is false\", function () { pm.expect(pm.response.json().enabled).to.eql(false); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Customers - Negative Tests",
+      "item": [
+        {
+          "name": "Create Customer - No Token (401)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/v1/customers",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "v1",
+                "customers"
+              ]
+            },
+            "description": "No Authorization header -> 401.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"Sem Token\",\n    \"email\": \"sem.token.{{$timestamp}}@example.com\",\n    \"phone\": \"11999999999\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 401\", function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Customer - Duplicate Email (409)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/v1/customers",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "v1",
+                "customers"
+              ]
+            },
+            "description": "Reuses the email from \"Create Customer\" above (run after it in the same collection run) -> 409 Conflict.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"Cliente Duplicado\",\n    \"email\": \"{{customer_email}}\",\n    \"phone\": \"11999999999\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 409\", function () { pm.response.to.have.status(409); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Customer - Not Found (404)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/v1/customers/id-que-nao-existe",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "v1",
+                "customers",
+                "id-que-nao-existe"
+              ]
+            },
+            "description": "Unknown id -> 404."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 404\", function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

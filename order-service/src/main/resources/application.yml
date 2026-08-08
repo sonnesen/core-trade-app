@@ -1,0 +1,70 @@
+server:
+  port: 8082
+  ssl:
+    enabled: true
+    key-store: file:${KEYSTORE_PATH:../certificates/order-service/order-service.p12}
+    key-store-password: changeit
+    key-store-type: PKCS12
+    key-alias: order-service
+    trust-store: file:${TRUSTSTORE_PATH:../certificates/order-service/truststore.p12}
+    trust-store-password: changeit
+    trust-store-type: PKCS12
+    client-auth: need  # Exige que o cliente também apresente certificado (mTLS)
+
+spring:
+  application:
+    name: order-service
+
+  ssl:
+    bundle:
+      jks:
+        customer-service:
+          truststore:
+            location: file:/home/sonne/projetos/core-trade-app/certificates/order-service/truststore.p12
+            password: changeit
+            type: PKCS12
+          keystore:
+            location: file:/home/sonne/projetos/core-trade-app/certificates/order-service/order-service.p12
+            password: changeit
+            type: PKCS12
+
+  cloud:
+    openfeign:
+      httpclient:
+        hc5:
+          enabled: true
+
+  datasource:
+    # microservices/currentSchema=orders, não um banco "customer_db" (copiado por engano do
+    # customer-service) - schema e role já provisionados em
+    # dev-infrastructure/postgres/init/01-create-schemas.sql.
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:microservices}?currentSchema=orders
+    username: ${DB_USER:orders_user}
+    password: ${DB_PASS:orders_password}
+    driver-class-name: org.postgresql.Driver
+
+  data:
+    jdbc:
+      repositories:
+        enabled: true
+
+  flyway:
+    # Schema e role já existem (dev-infrastructure/postgres/init/01-create-schemas.sql);
+    # orders_user não tem privilégio sobre public/outros schemas, então restringimos o
+    # Flyway a orders e desligamos a tentativa de criar o schema.
+    schemas: orders
+    create-schemas: false
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER:http://localhost:8080/realms/my-realm}
+
+logging:
+  level:
+    org.springframework.security: DEBUG
+    org.springframework.web: DEBUG
+
+customer-service:
+  url: https://customers.local:8081

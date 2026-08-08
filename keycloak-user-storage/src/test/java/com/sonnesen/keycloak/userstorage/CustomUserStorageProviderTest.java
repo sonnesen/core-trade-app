@@ -1,0 +1,130 @@
+package com.sonnesen.keycloak.userstorage;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+import java.util.Optional;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.keycloak.component.ComponentModel;
+import org.keycloak.credential.CredentialInput;
+import org.keycloak.models.KeycloakSession;
+import org.keycloak.models.RealmModel;
+import org.keycloak.models.UserModel;
+import org.keycloak.models.credential.PasswordCredentialModel;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+/**
+ * Cobre a lógica própria de {@link CustomUserStorageProvider}: extração do id externo a partir
+ * do id prefixado do Keycloak (StorageId), validação de senha via bcrypt real (não mockado, para
+ * garantir que o hash gerado por CustomUserStorageProviderTest bate com o que o SPI produziria em
+ * produção), e o override de getUsersCount. Não sobe um Postgres real - ExternalUserRepository é
+ * mockado, o foco aqui é o comportamento do provider em si.
+ */
+@ExtendWith(MockitoExtension.class)
+class CustomUserStorageProviderTest {
+
+    // Hash de "secret123" gerado com jbcrypt (custo 4, propositalmente baixo para o teste rodar
+    // rápido - nunca usar custo tão baixo em produção).
+    private static final String PASSWORD = "secret123";
+    private static final String PASSWORD_HASH = "$2a$04$eCjZw1beLDKFfpUTq/24xeLQYolkJlkQXfOjiAw5WwhmiL.qefALO";
+    private static final String COMPONENT_ID = "external-jdbc-users";
+    private static final String EXTERNAL_ID = "abc-123";
+    private static final String PREFIXED_ID = "f:" + COMPONENT_ID + ":" + EXTERNAL_ID;
+
+    @Mock
+    private ExternalUserRepository repository;
+
+    @Mock
+    private KeycloakSession session;
+
+    @Mock
+    private ComponentModel model;
+
+    @Mock
+    private RealmModel realm;
+
+    private CustomUserStorageProvider provider;
+
+    @BeforeEach
+    void setUp() {
+        provider = new CustomUserStorageProvider(session, model, repository);
+    }
+
+    @Test
+    void isValidReturnsTrueForCorrectPassword() {
+        UserModel user = userWithId(PREFIXED_ID);
+        CredentialInput input = credentialInput(PasswordCredentialModel.TYPE, PASSWORD);
+        when(repository.findPasswordHash(EXTERNAL_ID)).thenReturn(Optional.of(PASSWORD_HASH));
+
+        assertTrue(provider.isValid(realm, user, input));
+    }
+
+    @Test
+    void isValidReturnsFalseForWrongPassword() {
+        UserModel user = userWithId(PREFIXED_ID);
+        CredentialInput input = credentialInput(PasswordCredentialModel.TYPE, "wrong-password");
+        when(repository.findPasswordHash(EXTERNAL_ID)).thenReturn(Optional.of(PASSWORD_HASH));
+
+        assertFalse(provider.isValid(realm, user, input));
+    }
+
+    @Test
+    void isValidReturnsFalseWhenUnsupportedCredentialType() {
+        // Tipo não suportado é rejeitado antes de qualquer acesso a user.getId()/repositório -
+        // por isso o mock de UserModel aqui nem precisa ter getId() stubado.
+        UserModel user = mock(UserModel.class);
+        CredentialInput input = credentialInput("otp", "123456");
+
+        assertFalse(provider.isValid(realm, user, input));
+    }
+
+    @Test
+    void getUserByIdExtractsExternalIdBeforeQueryingRepository() {
+        when(repository.findById(EXTERNAL_ID))
+                .thenReturn(Optional.of(new ExternalUser(EXTERNAL_ID, "alice", "alice@example.com", true)));
+
+        UserModel result = provider.getUserById(realm, PREFIXED_ID);
+
+        assertNotNull(result);
+        assertEquals("alice", result.getUsername());
+        assertEquals("alice@example.com", result.getEmail());
+    }
+
+    @Test
+    void getUserByIdReturnsNullWhenNotFound() {
+        when(repository.findById(EXTERNAL_ID)).thenReturn(Optional.empty());
+
+        assertNull(provider.getUserById(realm, PREFIXED_ID));
+    }
+
+    @Test
+    void getUsersCountDelegatesToRepository() {
+        when(repository.count()).thenReturn(42);
+
+        assertEquals(42, provider.getUsersCount(realm));
+    }
+
+    private UserModel userWithId(String id) {
+        UserModel user = mock(UserModel.class);
+        when(user.getId()).thenReturn(id);
+        return user;
+    }
+
+    private CredentialInput credentialInput(String type, String challengeResponse) {
+        CredentialInput input = mock(CredentialInput.class);
+        when(input.getType()).thenReturn(type);
+        if (!"otp".equals(type)) {
+            when(input.getChallengeResponse()).thenReturn(challengeResponse);
+        }
+        return input;
+    }
+}

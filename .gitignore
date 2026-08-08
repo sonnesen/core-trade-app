@@ -1,0 +1,45 @@
+HELP.md
+target/
+.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+### STS ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+### IntelliJ IDEA ###
+.idea
+*.iws
+*.iml
+*.ipr
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+### VS Code ###
+.vscode/
+
+### Certificates ###
+certificates/**/*.crt
+certificates/**/*.key
+certificates/**/*.srl
+certificates/**/*.csr
+certificates/**/*.p12
+
+keycloak-user-storage/target/
+keycloak-user-storage/dependency-reduced-pom.xml
+
+dev-infrastructure/providers/keycloak-user-storage-1.0.0.jar

@@ -1,0 +1,190 @@
+services:
+
+  postgres:
+    image: postgres:18.4-alpine
+    container_name: postgres-container
+    environment:
+      POSTGRES_DB: microservices
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: userpwd
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/18/data
+      - ./postgres/init:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U user -d microservices"]
+      interval: 1m30s
+      timeout: 30s
+      retries: 5
+      start_period: 30s
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0.0
+    container_name: keycloak
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/microservices
+      KC_DB_SCHEMA: keycloak
+      KC_DB_USERNAME: keycloak_user
+      KC_DB_PASSWORD: keycloak_password
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
+      KC_HOSTNAME: localhost
+      # Credenciais consumidas por DatabaseConfiguration (keycloak-user-storage) para o pool
+      # HikariCP do User Storage SPI customizado - schema/role separados dos usados pelo
+      # próprio Keycloak (KC_DB_*) acima.
+      KC_USER_DB_URL: jdbc:postgresql://postgres:5432/microservices?currentSchema=users
+      KC_USER_DB_USERNAME: users_user
+      KC_USER_DB_PASSWORD: users_password
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./keycloak/realm.json:/opt/keycloak/data/import/realm.json:ro
+      # Diretório com o fat jar do provider (copiar manualmente após "mvn -f
+      # keycloak-user-storage/pom.xml package", com
+      # "cp ../keycloak-user-storage/target/keycloak-user-storage-1.0.0.jar ./providers/").
+      # Montamos o diretório inteiro, não o arquivo isolado - bind mount de um único arquivo
+      # confundiu o classloader de providers do Quarkus (NullPointerException em
+      # OpenContainerPathTree.getRoots() durante o build).
+      - ./providers:/opt/keycloak/providers:ro
+    command:
+      - start-dev
+      - --import-realm
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  kong-migrations:
+    image: kong:3.9
+    container_name: kong-migrations
+    environment:
+      KONG_DATABASE: postgres
+      KONG_PG_HOST: postgres
+      KONG_PG_PORT: "5432"
+      KONG_PG_DATABASE: microservices
+      KONG_PG_USER: kong_user
+      KONG_PG_PASSWORD: kong_password
+      KONG_PG_SCHEMA: kong
+    command: kong migrations bootstrap
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  kong:
+    image: kong:3.9
+    container_name: kong
+    # A imagem oficial roda como usuário não-root "kong" (uid 1001) por padrão, que não consegue
+    # ler kong.key (permissão 600, dono é o usuário do host - certificates/generate-service-cert.sh
+    # restringe assim de propósito). Rodar como root aqui é só pra esse container conseguir ler o
+    # bind mount somente-leitura; não afeta a permissão real do arquivo no host.
+    user: "0:0"
+    environment:
+      KONG_DATABASE: postgres
+      KONG_PG_HOST: postgres
+      KONG_PG_PORT: "5432"
+      KONG_PG_DATABASE: microservices
+      KONG_PG_USER: kong_user
+      KONG_PG_PASSWORD: kong_password
+      KONG_PG_SCHEMA: kong
+
+      # Proxy público só em HTTPS/8443 - sem 8000/HTTP, pra não abrir uma porta lateral sem mTLS.
+      KONG_PROXY_LISTEN: "0.0.0.0:8443 ssl"
+      # Admin API em HTTP puro, dev-only - mesma conveniência de dev dos outros serviços
+      # (postgres:5432, keycloak:8080 também expostos sem TLS neste stack local).
+      KONG_ADMIN_LISTEN: "0.0.0.0:8001"
+
+      # Identidade do Kong como servidor TLS na ponta pública (SAN: kong.local, localhost, 127.0.0.1).
+      KONG_SSL_CERT: /etc/kong/certs/kong.crt
+      KONG_SSL_CERT_KEY: /etc/kong/certs/kong.key
+
+      # mTLS de entrada: exige certificado de cliente confiável pela CA local em toda chamada
+      # ao proxy - mesma filosofia "mTLS everywhere" do resto do projeto. Diretivas Nginx
+      # injetadas via env (prefixo KONG_NGINX_PROXY_* -> proxy_ssl_* no server block HTTPS).
+      KONG_NGINX_PROXY_SSL_VERIFY_CLIENT: "on"
+      KONG_NGINX_PROXY_SSL_CLIENT_CERTIFICATE: /etc/kong/certs/ca.crt
+
+      # mTLS de saída (kong -> customer/order/user-service, que exigem client-auth: need):
+      # confia na mesma CA local ao verificar o certificado de servidor de cada serviço.
+      KONG_LUA_SSL_TRUSTED_CERTIFICATE: /etc/kong/certs/ca.crt
+
+      KONG_PROXY_ACCESS_LOG: /dev/stdout
+      KONG_ADMIN_ACCESS_LOG: /dev/stdout
+      KONG_PROXY_ERROR_LOG: /dev/stderr
+      KONG_ADMIN_ERROR_LOG: /dev/stderr
+    ports:
+      - "8443:8443"
+      - "8001:8001"
+    volumes:
+      - ../certificates/kong/kong.crt:/etc/kong/certs/kong.crt:ro
+      - ../certificates/kong/kong.key:/etc/kong/certs/kong.key:ro
+      - ../certificates/ca/ca.crt:/etc/kong/certs/ca.crt:ro
+    extra_hosts:
+      # Os 3 microsserviços rodam no host (não em container), via ./mvnw spring-boot:run.
+      # host-gateway resolve pro IP do host visto de dentro do container. Os nomes usados aqui
+      # precisam bater exatamente com o CN/SAN do certificado de cada serviço, senão a
+      # verificação de hostname do TLS falha.
+      - "customers.local:host-gateway"
+      - "orders.local:host-gateway"
+      - "users.local:host-gateway"
+    healthcheck:
+      # A imagem oficial não traz curl/wget - "kong health" é o healthcheck nativo recomendado
+      # pela própria Kong (confirma que o processo nginx mestre está de pé).
+      test: ["CMD", "kong", "health"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kong-migrations:
+        condition: service_completed_successfully
+
+  kong-bootstrap:
+    image: alpine:3.20
+    container_name: kong-bootstrap
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        apk add --no-cache curl jq coreutils >/dev/null
+        sh /bootstrap/bootstrap.sh
+    volumes:
+      - ./kong/bootstrap.sh:/bootstrap/bootstrap.sh:ro
+      - ../certificates/kong/kong.crt:/certs/kong/kong.crt:ro
+      - ../certificates/kong/kong.key:/certs/kong/kong.key:ro
+      - ../certificates/ca/ca.crt:/certs/ca/ca.crt:ro
+    depends_on:
+      kong:
+        condition: service_healthy
+      keycloak:
+        # keycloak não tem healthcheck hoje - só dá pra esperar "started", não "healthy".
+        # O script faz retry até o realm responder (--import-realm pode levar alguns
+        # segundos a mais do que o container "up").
+        condition: service_started
+
+  konga:
+    image: pantsel/konga:0.14.9
+    container_name: konga
+    environment:
+      NODE_ENV: production
+      # Sem DB_ADAPTER -> Konga cai no adapter padrão dele (sails-disk, arquivo local em
+      # /app/kongadata/konga.db). Decisão deliberada, não um esquecimento: o driver "pg" que o
+      # Konga 0.14.9 embute (~2020) não fala o handshake SCRAM-SHA-256 que o Postgres usa por
+      # padrão desde a v14 ("Unknown authenticationOk message type" ao tentar conectar) - não
+      # há build mais nova do pantsel/konga que corrija isso (projeto sem manutenção). Como o
+      # que o Konga guarda (conexões salvas com o Kong, preferências de UI) é descartável e não
+      # faz parte do domínio do projeto, manter isso fora do Postgres compartilhado evita
+      # reabrir esse driver antigo contra scram-sha-256 sem precisar afrouxar a autenticação do
+      # Postgres pro resto do stack só por causa do Konga.
+      # Segredo dev-only pra assinar os JWTs de sessão da própria UI do Konga (sem relação com
+      # os JWTs do Keycloak/plugin jwt do Kong) - texto puro, mesma convenção do resto do arquivo.
+      TOKEN_SECRET: konga-dev-token-secret
+    ports:
+      - "1337:1337"
+    volumes:
+      - konga-data:/app/kongadata
+
+volumes:
+  postgres-data:
+  konga-data:

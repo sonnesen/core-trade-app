@@ -1,0 +1,47 @@
+server:
+  port: 8081
+  ssl:
+    enabled: true
+    key-store: file:${KEYSTORE_PATH:../certificates/customer-service/customer-service.p12}
+    key-store-password: changeit
+    key-store-type: PKCS12
+    key-alias: customer-service
+    trust-store: file:${TRUSTSTORE_PATH:../certificates/customer-service/truststore.p12}
+    trust-store-password: changeit
+    trust-store-type: PKCS12
+    client-auth: need  # Exige que o cliente também apresente certificado (mTLS)
+
+spring:
+  application:
+    name: customer-service
+
+  datasource:
+    # microservices/currentSchema=customers, não um banco "customer_db" separado - schema e
+    # role já provisionados em dev-infrastructure/postgres/init/01-create-schemas.sql.
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:microservices}?currentSchema=customers
+    username: ${DB_USER:customers_user}
+    password: ${DB_PASS:customers_password}
+    driver-class-name: org.postgresql.Driver
+
+  data:
+    jdbc:
+      repositories:
+        enabled: true
+
+  flyway:
+    # Schema e role já existem (dev-infrastructure/postgres/init/01-create-schemas.sql);
+    # customers_user não tem privilégio sobre public/outros schemas, então restringimos o
+    # Flyway a customers e desligamos a tentativa de criar o schema.
+    schemas: customers
+    create-schemas: false
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER:http://localhost:8080/realms/my-realm}
+
+logging:
+  level:
+    org.springframework.security: DEBUG
+    org.springframework.web: DEBUG
