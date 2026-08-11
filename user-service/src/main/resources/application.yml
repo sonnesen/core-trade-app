@@ -2,11 +2,11 @@ server:
   port: 8083
   ssl:
     enabled: true
-    key-store: ${SERVER_SSL_KEY_STORE:/certs/user-service.p12}
+    key-store: ${SERVER_SSL_KEY_STORE:../certificates/user-service/user-service.p12}
     key-store-password: ${SERVER_SSL_KEY_STORE_PASSWORD:changeit}
     key-store-type: ${SERVER_SSL_KEY_STORE_TYPE:PKCS12}
     key-alias: ${SERVER_SSL_KEY_ALIAS:user-service}
-    trust-store: ${SERVER_SSL_TRUST_STORE:/certs/truststore.p12}
+    trust-store: ${SERVER_SSL_TRUST_STORE:../certificates/user-service/truststore.p12}
     trust-store-password: ${SERVER_SSL_TRUST_STORE_PASSWORD:changeit}
     trust-store-type: ${SERVER_SSL_TRUST_STORE_TYPE:PKCS12}
     client-auth: need  # Exige que o cliente também apresente certificado (mTLS)
@@ -20,11 +20,11 @@ spring:
       jks:
         internal:
           keystore:
-            location: ${SERVER_SSL_KEY_STORE:/certs/user-service.p12}
+            location: ${SERVER_SSL_KEY_STORE:../certificates/user-service/user-service.p12}
             password: ${SERVER_SSL_KEY_STORE_PASSWORD:changeit}
             type: ${SERVER_SSL_KEY_STORE_TYPE:PKCS12}
           truststore:
-            location: ${SERVER_SSL_TRUST_STORE:/certs/truststore.p12}
+            location: ${SERVER_SSL_TRUST_STORE:../certificates/user-service/truststore.p12}
             password: ${SERVER_SSL_TRUST_STORE_PASSWORD:changeit}
             type: ${SERVER_SSL_TRUST_STORE_TYPE:PKCS12}
 

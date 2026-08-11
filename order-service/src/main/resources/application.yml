@@ -2,11 +2,11 @@ server:
   port: 8082
   ssl:
     enabled: true
-    key-store: ${SERVER_SSL_KEY_STORE:/certs/order-service.p12}
+    key-store: ${SERVER_SSL_KEY_STORE:../certificates/order-service/order-service.p12}
     key-store-password: ${SERVER_SSL_KEY_STORE_PASSWORD:changeit}
     key-store-type: ${SERVER_SSL_KEY_STORE_TYPE:PKCS12}
     key-alias: ${SERVER_SSL_KEY_ALIAS:order-service}
-    trust-store: ${SERVER_SSL_TRUST_STORE:/certs/truststore.p12}
+    trust-store: ${SERVER_SSL_TRUST_STORE:../certificates/order-service/truststore.p12}
     trust-store-password: ${SERVER_SSL_TRUST_STORE_PASSWORD:changeit}
     trust-store-type: ${SERVER_SSL_TRUST_STORE_TYPE:PKCS12}
     client-auth: need  # Exige que o cliente também apresente certificado (mTLS)
@@ -20,21 +20,21 @@ spring:
       jks:
         internal:
           keystore:
-            location: ${SERVER_SSL_KEY_STORE:/certs/order-service.p12}
+            location: ${SERVER_SSL_KEY_STORE:../certificates/order-service/order-service.p12}
             password: ${SERVER_SSL_KEY_STORE_PASSWORD:changeit}
             type: ${SERVER_SSL_KEY_STORE_TYPE:PKCS12}
           truststore:
-            location: ${SERVER_SSL_TRUST_STORE:/certs/truststore.p12}
+            location: ${SERVER_SSL_TRUST_STORE:../certificates/order-service/truststore.p12}
             password: ${SERVER_SSL_TRUST_STORE_PASSWORD:changeit}
             type: ${SERVER_SSL_TRUST_STORE_TYPE:PKCS12}
 
         customer-service:
           keystore:
-            location: ${SERVER_SSL_KEY_STORE:/certs/order-service.p12}
+            location: ${SERVER_SSL_KEY_STORE:../certificates/order-service/order-service.p12}
             password: ${SERVER_SSL_KEY_STORE_PASSWORD:changeit}
             type: ${SERVER_SSL_KEY_STORE_TYPE:PKCS12}
           truststore:
-            location: ${SERVER_SSL_TRUST_STORE:/certs/truststore.p12}
+            location: ${SERVER_SSL_TRUST_STORE:../certificates/order-service/truststore.p12}
             password: ${SERVER_SSL_TRUST_STORE_PASSWORD:changeit}
             type: ${SERVER_SSL_TRUST_STORE_TYPE:PKCS12}
 
@@ -78,4 +78,8 @@ logging:
     org.springframework.web: DEBUG
 
 customer-service:
-  url: https://customers.local:8081
+  # Default localhost:8081 funciona pro fluxo host-a-host (order-service e customer-service
+  # rodando via IDE no mesmo host) - o SAN do certificado de customer-service já inclui
+  # localhost/127.0.0.1 por padrão (certificates/generate-service-cert.sh). Sobrescreva via
+  # CUSTOMER_SERVICE_URL se customer-service estiver em outro host/porta.
+  url: ${CUSTOMER_SERVICE_URL:https://localhost:8081}

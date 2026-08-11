@@ -110,13 +110,16 @@ cd order-service     && ./mvnw spring-boot:run   # :8082
 cd user-service      && ./mvnw spring-boot:run   # :8083
 ```
 
-Cada módulo também tem uma config no `.vscode/launch.json` (raiz do repo) que roda o app com um
-`envFile` de `<service>/.env` (gitignored) para overrides locais de
-`DB_HOST`/`DB_USER`/`DB_PASS`/`KEYCLOAK_ISSUER`/`KEYSTORE_PATH`/`TRUSTSTORE_PATH`/etc.
-`KEYSTORE_PATH`/`TRUSTSTORE_PATH` têm como padrão `../certificates/<service>/<service>.p12` e
+Cada módulo também tem uma config no `.vscode/launch.json` (raiz do repo, versionado) que roda o
+app com um `envFile` de `<service>/.env` (gitignored — use `<service>/.env.example` como
+template) para overrides locais de
+`DB_HOST`/`DB_USER`/`DB_PASS`/`KEYCLOAK_ISSUER`/`SERVER_SSL_KEY_STORE`/`SERVER_SSL_TRUST_STORE`/etc.
+`SERVER_SSL_KEY_STORE`/`SERVER_SSL_TRUST_STORE` já têm como padrão `../certificates/<service>/<service>.p12` e
 `../certificates/<service>/truststore.p12` (relativo ao próprio diretório do serviço, já que é de
-lá que ele normalmente roda) — sobrescreva se precisar de um path absoluto ou de certs em outro
-lugar.
+lá que ele normalmente roda) — nenhum `.env` é necessário para rodar do zero; sobrescreva só se
+precisar de um path absoluto, credenciais diferentes ou certs em outro lugar. Em `order-service`,
+`CUSTOMER_SERVICE_URL` (default `https://localhost:8081`) segue a mesma lógica, caso
+`customer-service` rode em outro host/porta.
 
 ## Comandos comuns
 

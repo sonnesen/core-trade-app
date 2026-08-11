@@ -30,7 +30,15 @@ build/
 !**/src/test/**/build/
 
 ### VS Code ###
-.vscode/
+# Ignora .vscode/ de cada módulo (config pessoal de IDE) e tudo dentro do .vscode/ da raiz,
+# exceto launch.json (run configs dos 3 serviços, compartilhadas via git).
+*/.vscode/
+/.vscode/*
+!/.vscode/launch.json
+
+### Overrides locais (.env) ###
+.env
+!.env.example
 
 ### Certificates ###
 certificates/**/*.crt
