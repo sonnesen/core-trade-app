@@ -2,13 +2,13 @@ server:
   port: 8082
   ssl:
     enabled: true
-    key-store: file:${KEYSTORE_PATH:../certificates/order-service/order-service.p12}
-    key-store-password: changeit
-    key-store-type: PKCS12
-    key-alias: order-service
-    trust-store: file:${TRUSTSTORE_PATH:../certificates/order-service/truststore.p12}
-    trust-store-password: changeit
-    trust-store-type: PKCS12
+    key-store: ${SERVER_SSL_KEY_STORE:/certs/order-service.p12}
+    key-store-password: ${SERVER_SSL_KEY_STORE_PASSWORD:changeit}
+    key-store-type: ${SERVER_SSL_KEY_STORE_TYPE:PKCS12}
+    key-alias: ${SERVER_SSL_KEY_ALIAS:order-service}
+    trust-store: ${SERVER_SSL_TRUST_STORE:/certs/truststore.p12}
+    trust-store-password: ${SERVER_SSL_TRUST_STORE_PASSWORD:changeit}
+    trust-store-type: ${SERVER_SSL_TRUST_STORE_TYPE:PKCS12}
     client-auth: need  # Exige que o cliente também apresente certificado (mTLS)
 
 spring:
@@ -18,15 +18,25 @@ spring:
   ssl:
     bundle:
       jks:
-        customer-service:
-          truststore:
-            location: file:/home/sonne/projetos/core-trade-app/certificates/order-service/truststore.p12
-            password: changeit
-            type: PKCS12
+        internal:
           keystore:
-            location: file:/home/sonne/projetos/core-trade-app/certificates/order-service/order-service.p12
-            password: changeit
-            type: PKCS12
+            location: ${SERVER_SSL_KEY_STORE:/certs/order-service.p12}
+            password: ${SERVER_SSL_KEY_STORE_PASSWORD:changeit}
+            type: ${SERVER_SSL_KEY_STORE_TYPE:PKCS12}
+          truststore:
+            location: ${SERVER_SSL_TRUST_STORE:/certs/truststore.p12}
+            password: ${SERVER_SSL_TRUST_STORE_PASSWORD:changeit}
+            type: ${SERVER_SSL_TRUST_STORE_TYPE:PKCS12}
+
+        customer-service:
+          keystore:
+            location: ${SERVER_SSL_KEY_STORE:/certs/order-service.p12}
+            password: ${SERVER_SSL_KEY_STORE_PASSWORD:changeit}
+            type: ${SERVER_SSL_KEY_STORE_TYPE:PKCS12}
+          truststore:
+            location: ${SERVER_SSL_TRUST_STORE:/certs/truststore.p12}
+            password: ${SERVER_SSL_TRUST_STORE_PASSWORD:changeit}
+            type: ${SERVER_SSL_TRUST_STORE_TYPE:PKCS12}
 
   cloud:
     openfeign:
@@ -60,6 +70,7 @@ spring:
       resourceserver:
         jwt:
           issuer-uri: ${KEYCLOAK_ISSUER:http://localhost:8080/realms/my-realm}
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8080/realms/my-realm/protocol/openid-connect/certs}
 
 logging:
   level:

@@ -119,14 +119,14 @@ services:
       - ../certificates/kong/kong.crt:/etc/kong/certs/kong.crt:ro
       - ../certificates/kong/kong.key:/etc/kong/certs/kong.key:ro
       - ../certificates/ca/ca.crt:/etc/kong/certs/ca.crt:ro
-    extra_hosts:
+    #extra_hosts:
       # Os 3 microsserviços rodam no host (não em container), via ./mvnw spring-boot:run.
       # host-gateway resolve pro IP do host visto de dentro do container. Os nomes usados aqui
       # precisam bater exatamente com o CN/SAN do certificado de cada serviço, senão a
       # verificação de hostname do TLS falha.
-      - "customers.local:host-gateway"
-      - "orders.local:host-gateway"
-      - "users.local:host-gateway"
+    #  - "customers.local:host-gateway"
+    #  - "orders.local:host-gateway"
+    #  - "users.local:host-gateway"
     healthcheck:
       # A imagem oficial não traz curl/wget - "kong health" é o healthcheck nativo recomendado
       # pela própria Kong (confirma que o processo nginx mestre está de pé).
@@ -184,6 +184,105 @@ services:
       - "1337:1337"
     volumes:
       - konga-data:/app/kongadata
+
+  user-service:
+    build:
+      context: ../user-service
+      dockerfile: Dockerfile
+    container_name: user-service
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/microservices?currentSchema=users
+      SPRING_DATASOURCE_USERNAME: users_user
+      SPRING_DATASOURCE_PASSWORD: users_password
+      SERVER_SSL_KEY_STORE: /certs/user-service.p12
+      SERVER_SSL_KEY_STORE_PASSWORD: changeit
+      SERVER_SSL_KEY_STORE_TYPE: PKCS12
+      SERVER_SSL_KEY_ALIAS: user-service
+      SERVER_SSL_TRUST_STORE: /certs/truststore.p12
+      SERVER_SSL_TRUST_STORE_PASSWORD: changeit
+      SERVER_SSL_TRUST_STORE_TYPE: PKCS12
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/my-realm/protocol/openid-connect/certs
+    ports:
+      - "8083:8083"
+    volumes:
+      - ../certificates/user-service/user-service.p12:/certs/user-service.p12:ro
+      - ../certificates/user-service/truststore.p12:/certs/truststore.p12:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      keycloak:
+        condition: service_started
+    networks:
+      default:
+        aliases:
+          - users.local
+
+  customer-service:
+    build:
+      context: ../customer-service
+      dockerfile: Dockerfile
+    container_name: customer-service
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/microservices?currentSchema=customers
+      SPRING_DATASOURCE_USERNAME: customers_user
+      SPRING_DATASOURCE_PASSWORD: customers_password
+      SERVER_SSL_KEY_STORE: /certs/customer-service.p12
+      SERVER_SSL_KEY_STORE_PASSWORD: changeit
+      SERVER_SSL_KEY_STORE_TYPE: PKCS12
+      SERVER_SSL_KEY_ALIAS: customer-service
+      SERVER_SSL_TRUST_STORE: /certs/truststore.p12
+      SERVER_SSL_TRUST_STORE_PASSWORD: changeit
+      SERVER_SSL_TRUST_STORE_TYPE: PKCS12
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/my-realm/protocol/openid-connect/certs
+    ports:
+      - "8081:8081"
+    volumes:
+      - ../certificates/customer-service/customer-service.p12:/certs/customer-service.p12:ro
+      - ../certificates/customer-service/truststore.p12:/certs/truststore.p12:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      keycloak:
+        condition: service_started
+    networks:
+      default:
+        aliases:
+          - customers.local
+
+  order-service:
+    build:
+      context: ../order-service
+      dockerfile: Dockerfile
+    container_name: order-service
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/microservices?currentSchema=orders
+      SPRING_DATASOURCE_USERNAME: orders_user
+      SPRING_DATASOURCE_PASSWORD: orders_password
+      SERVER_SSL_KEY_STORE: /certs/order-service.p12
+      SERVER_SSL_KEY_STORE_PASSWORD: changeit
+      SERVER_SSL_KEY_STORE_TYPE: PKCS12
+      SERVER_SSL_KEY_ALIAS: order-service
+      SERVER_SSL_TRUST_STORE: /certs/truststore.p12
+      SERVER_SSL_TRUST_STORE_PASSWORD: changeit
+      SERVER_SSL_TRUST_STORE_TYPE: PKCS12
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/my-realm/protocol/openid-connect/certs
+    ports:
+      - "8082:8082"
+    volumes:
+      - ../certificates/order-service/order-service.p12:/certs/order-service.p12:ro
+      - ../certificates/order-service/truststore.p12:/certs/truststore.p12:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      keycloak:
+        condition: service_started
+    networks:
+      default:
+        aliases:
+          - orders.local
 
 volumes:
   postgres-data:
