@@ -114,7 +114,9 @@ services:
       KONG_ADMIN_ERROR_LOG: /dev/stderr
     ports:
       - "8443:8443"
-      - "8001:8001"
+      # Admin API sem autenticação: publicada só no loopback do host. kong-bootstrap e Konga a
+      # acessam pela rede interna do compose (http://kong:8001), sem passar por esta porta.
+      - "127.0.0.1:8001:8001"
     volumes:
       - ../certificates/kong/kong.crt:/etc/kong/certs/kong.crt:ro
       - ../certificates/kong/kong.key:/etc/kong/certs/kong.key:ro

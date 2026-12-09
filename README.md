@@ -91,7 +91,7 @@ docker compose up -d
 ```
 
 Isso sobe Postgres, Keycloak (com a SPI e o `realm.json` importados), Kong (proxy `:8443` / Admin
-API `:8001`, com Services/Routes/plugin JWT pré-semeados pelo container `kong-bootstrap`) e Konga
+API `:8001`, esta publicada só em `127.0.0.1` por não ter autenticação, com Services/Routes/plugin JWT pré-semeados pelo container `kong-bootstrap`) e Konga
 (`http://localhost:1337` — após o primeiro boot, complete o wizard e adicione manualmente uma Kong
 Connection apontando para `http://kong:8001`).
 
