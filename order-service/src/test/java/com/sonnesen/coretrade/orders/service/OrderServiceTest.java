@@ -31,6 +31,7 @@ import com.sonnesen.coretrade.orders.dto.OrderResponse;
 import com.sonnesen.coretrade.orders.dto.UpdateOrderRequest;
 import com.sonnesen.coretrade.orders.exception.CustomerServiceUnavailableException;
 import com.sonnesen.coretrade.orders.exception.InvalidCustomerException;
+import com.sonnesen.coretrade.orders.exception.InvalidOrderStatusTransitionException;
 import com.sonnesen.coretrade.orders.exception.OrderNotFoundException;
 import com.sonnesen.coretrade.orders.repository.OrderRepository;
 
@@ -141,6 +142,58 @@ class OrderServiceTest {
         assertEquals(OrderStatus.CONFIRMED, saved.status());
         assertTrue(saved.updatedAt().isAfter(existing.updatedAt()));
         assertEquals(OrderStatus.CONFIRMED, response.status());
+    }
+
+    @Test
+    void update_deveRejeitarReabertura_quandoPedidoCancelado() {
+        givenExistingOrder(OrderStatus.CANCELLED);
+
+        assertThrows(InvalidOrderStatusTransitionException.class, () -> orderService.update(EXISTING_ID,
+                new UpdateOrderRequest("Original", BigDecimal.TEN, OrderStatus.PENDING)));
+        verify(orderRepository, never()).save(any());
+    }
+
+    @Test
+    void update_deveRejeitarAlteracaoDeDados_quandoPedidoCanceladoMantemStatus() {
+        givenExistingOrder(OrderStatus.CANCELLED);
+
+        assertThrows(InvalidOrderStatusTransitionException.class, () -> orderService.update(EXISTING_ID,
+                new UpdateOrderRequest("Outra descricao", BigDecimal.valueOf(999), OrderStatus.CANCELLED)));
+        verify(orderRepository, never()).save(any());
+    }
+
+    @Test
+    void update_deveRejeitarRetrocesso_quandoConfirmadoVoltaParaPending() {
+        givenExistingOrder(OrderStatus.CONFIRMED);
+
+        assertThrows(InvalidOrderStatusTransitionException.class, () -> orderService.update(EXISTING_ID,
+                new UpdateOrderRequest("Original", BigDecimal.TEN, OrderStatus.PENDING)));
+        verify(orderRepository, never()).save(any());
+    }
+
+    @Test
+    void update_devePermitirTransicoesDoFluxoLinear() {
+        assertUpdateAllowed(OrderStatus.PENDING, OrderStatus.PENDING);
+        assertUpdateAllowed(OrderStatus.PENDING, OrderStatus.CONFIRMED);
+        assertUpdateAllowed(OrderStatus.PENDING, OrderStatus.CANCELLED);
+        assertUpdateAllowed(OrderStatus.CONFIRMED, OrderStatus.CONFIRMED);
+        assertUpdateAllowed(OrderStatus.CONFIRMED, OrderStatus.CANCELLED);
+    }
+
+    private void assertUpdateAllowed(OrderStatus from, OrderStatus to) {
+        givenExistingOrder(from);
+        when(orderRepository.save(any(Order.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        OrderResponse response = orderService.update(EXISTING_ID,
+                new UpdateOrderRequest("Atualizado", BigDecimal.valueOf(50), to));
+
+        assertEquals(to, response.status(), from + " -> " + to);
+    }
+
+    private void givenExistingOrder(OrderStatus status) {
+        Order existing = new Order(EXISTING_ID, CUSTOMER_ID, "Original", BigDecimal.TEN, status,
+                Instant.parse("2026-01-01T00:00:00Z"), Instant.parse("2026-01-01T00:00:00Z"));
+        when(orderRepository.findById(EXISTING_ID)).thenReturn(Optional.of(existing));
     }
 
     @Test
