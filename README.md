@@ -105,9 +105,9 @@ Os serviços **não** fazem parte do compose — rode cada um separadamente para
 proxiar:
 
 ```bash
-cd customer-service && ./mvnw spring-boot:run   # :8081
-cd order-service     && ./mvnw spring-boot:run   # :8082
-cd user-service      && ./mvnw spring-boot:run   # :8083
+cd customer-service && ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev   # :8081
+cd order-service     && ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev   # :8082
+cd user-service      && ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev   # :8083
 ```
 
 Cada módulo também tem uma config no `.vscode/launch.json` (raiz do repo, versionado) que roda o

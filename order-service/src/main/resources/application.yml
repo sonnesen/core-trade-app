@@ -72,11 +72,6 @@ spring:
           issuer-uri: ${KEYCLOAK_ISSUER:http://localhost:8080/realms/my-realm}
           jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8080/realms/my-realm/protocol/openid-connect/certs}
 
-logging:
-  level:
-    org.springframework.security: DEBUG
-    org.springframework.web: DEBUG
-
 customer-service:
   # Default localhost:8081 funciona pro fluxo host-a-host (order-service e customer-service
   # rodando via IDE no mesmo host) - o SAN do certificado de customer-service já inclui
