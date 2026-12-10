@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build + testes (${{ matrix.module }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - module: customer-service
+            mvn: ./mvnw
+          - module: order-service
+            mvn: ./mvnw
+          - module: user-service
+            mvn: ./mvnw
+          # Sem Maven Wrapper neste módulo: usa o Maven do runner.
+          - module: keycloak-user-storage
+            mvn: mvn
+    defaults:
+      run:
+        working-directory: ${{ matrix.module }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Java 25 = .sdkmanrc dos serviços. keycloak-user-storage compila com target 21
+      # (maven.compiler.target), o que o JDK 25 também atende.
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+
+      # Os testes @SpringBootTest carregam os keystores mTLS de ../certificates/<serviço>/
+      # (fora do git). Mesmo passo 1 do README; o Postgres vem do Testcontainers.
+      - name: Gerar certificados mTLS
+        if: matrix.module != 'keycloak-user-storage'
+        working-directory: certificates
+        run: ./generate-all.sh
+
+      - name: Build + testes
+        run: ${{ matrix.mvn }} -B clean verify

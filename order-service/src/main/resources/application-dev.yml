@@ -1,0 +1,7 @@
+# Perfil "dev": só para rodar localmente (IDE / ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev).
+# DEBUG de security/web registra detalhes de requisições e da autenticação; não deve ficar ligado
+# no perfil padrão, que é o usado em container/produção.
+logging:
+  level:
+    org.springframework.security: DEBUG
+    org.springframework.web: DEBUG

@@ -14,6 +14,7 @@ import com.sonnesen.coretrade.orders.dto.OrderResponse;
 import com.sonnesen.coretrade.orders.dto.UpdateOrderRequest;
 import com.sonnesen.coretrade.orders.exception.CustomerServiceUnavailableException;
 import com.sonnesen.coretrade.orders.exception.InvalidCustomerException;
+import com.sonnesen.coretrade.orders.exception.InvalidOrderStatusTransitionException;
 import com.sonnesen.coretrade.orders.exception.OrderNotFoundException;
 import com.sonnesen.coretrade.orders.repository.OrderRepository;
 
@@ -61,6 +62,9 @@ public class OrderService {
 
     public OrderResponse update(String id, UpdateOrderRequest request) {
         Order existing = getOrThrow(id);
+        if (!existing.status().canTransitionTo(request.status())) {
+            throw new InvalidOrderStatusTransitionException(id, existing.status(), request.status());
+        }
 
         Order updated = new Order(
                 existing.id(),
