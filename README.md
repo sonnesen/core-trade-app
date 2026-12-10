@@ -47,8 +47,8 @@ executado a partir do seu próprio diretório.
   `id == null` para decidir entre INSERT/UPDATE).
 - **Auth (usuário final → serviços)**: Keycloak emite JWTs (realm `my-realm`, roles `ADMIN`/
   `OPERATOR`). Cada serviço tem seu próprio `SecurityConfig` + `CustomJwtAuthenticationConverter`
-  mapeando `realm_access.roles` → `ROLE_*`. Escritas em `customer-service` exigem ADMIN ou
-  OPERATOR; escritas em `user-service` exigem apenas ADMIN. `/actuator/health` e `/actuator/info`
+  mapeando `realm_access.roles` → `ROLE_*`. Leituras e escritas em `customer-service` e
+  `order-service` exigem ADMIN ou OPERATOR; em `user-service`, apenas ADMIN. `/actuator/health` e `/actuator/info`
   são sempre públicos; CSRF desabilitado (resource servers stateless).
 - **Serviço-a-serviço (order-service → customer-service)**: cliente OpenFeign sobre mTLS
   (Apache HttpClient5 + `SslBundle`); o JWT do chamador é repassado de forma transparente

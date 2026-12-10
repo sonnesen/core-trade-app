@@ -26,8 +26,8 @@ import com.sonnesen.coretrade.orders.dto.OrderResponse;
 import com.sonnesen.coretrade.orders.service.OrderService;
 
 /**
- * Testa somente as regras de autorização declaradas em {@link SecurityConfig} (GET autenticado,
- * escrita exige ADMIN ou OPERATOR).
+ * Testa somente as regras de autorização declaradas em {@link SecurityConfig} (leitura e escrita
+ * exigem ADMIN ou OPERATOR).
  */
 @WebMvcTest(OrderController.class)
 @Import(SecurityConfig.class)

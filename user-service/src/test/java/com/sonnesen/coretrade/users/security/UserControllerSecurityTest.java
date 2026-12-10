@@ -24,8 +24,8 @@ import com.sonnesen.coretrade.users.dto.UserResponse;
 import com.sonnesen.coretrade.users.service.UserService;
 
 /**
- * Testa somente as regras de autorização declaradas em {@link SecurityConfig} (GET autenticado,
- * escrita exige ROLE_ADMIN) - não testa o parsing de claims do
+ * Testa somente as regras de autorização declaradas em {@link SecurityConfig} (leitura e escrita
+ * exigem ROLE_ADMIN) - não testa o parsing de claims do
  * {@link CustomJwtAuthenticationConverter} em si (aqui as authorities são atribuídas
  * diretamente via {@code jwt().authorities(...)} do spring-security-test).
  */

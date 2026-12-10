@@ -24,8 +24,8 @@ import com.sonnesen.coretrade.customers.dto.CustomerResponse;
 import com.sonnesen.coretrade.customers.service.CustomerService;
 
 /**
- * Testa somente as regras de autorização declaradas em {@link SecurityConfig} (GET autenticado,
- * escrita exige ADMIN ou OPERATOR).
+ * Testa somente as regras de autorização declaradas em {@link SecurityConfig} (leitura e escrita
+ * exigem ADMIN ou OPERATOR).
  */
 @WebMvcTest(CustomerController.class)
 @Import(SecurityConfig.class)
