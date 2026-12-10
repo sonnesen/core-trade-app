@@ -2,6 +2,7 @@ package com.sonnesen.coretrade.orders.service;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
 
 import org.springframework.stereotype.Service;
 
@@ -15,6 +16,7 @@ import com.sonnesen.coretrade.orders.dto.UpdateOrderRequest;
 import com.sonnesen.coretrade.orders.exception.CustomerServiceUnavailableException;
 import com.sonnesen.coretrade.orders.exception.InvalidCustomerException;
 import com.sonnesen.coretrade.orders.exception.InvalidOrderStatusTransitionException;
+import com.sonnesen.coretrade.orders.exception.OrderNotEditableException;
 import com.sonnesen.coretrade.orders.exception.OrderNotFoundException;
 import com.sonnesen.coretrade.orders.repository.OrderRepository;
 
@@ -64,6 +66,9 @@ public class OrderService {
         Order existing = getOrThrow(id);
         if (!existing.status().canTransitionTo(request.status())) {
             throw new InvalidOrderStatusTransitionException(id, existing.status(), request.status());
+        }
+        if (existing.status() != OrderStatus.PENDING && changesData(existing, request)) {
+            throw new OrderNotEditableException(id, existing.status());
         }
 
         Order updated = new Order(
@@ -115,6 +120,12 @@ public class OrderService {
         if (!customer.enabled()) {
             throw new InvalidCustomerException("Customer is disabled: " + customerId);
         }
+    }
+
+    // compareTo, não equals: 10 e 10.00 são o mesmo valor (a coluna devolve sempre 2 casas).
+    private static boolean changesData(Order existing, UpdateOrderRequest request) {
+        return !Objects.equals(existing.description(), request.description())
+                || existing.totalAmount().compareTo(request.totalAmount()) != 0;
     }
 
     private Order getOrThrow(String id) {
