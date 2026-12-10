@@ -8,6 +8,7 @@
             "mainClass": "com.sonnesen.coretrade.customers.CustomerServiceApplication",
             "projectName": "customer-service",
             "args": "",
+            "vmArgs": "-Dspring.profiles.active=dev",
             "envFile": "${workspaceFolder}/customer-service/.env"
         },
         {
@@ -18,6 +19,7 @@
             "mainClass": "com.sonnesen.coretrade.orders.OrderServiceApplication",
             "projectName": "order-service",
             "args": "",
+            "vmArgs": "-Dspring.profiles.active=dev",
             "envFile": "${workspaceFolder}/order-service/.env"
         },
         {
@@ -28,6 +30,7 @@
             "mainClass": "com.sonnesen.coretrade.users.UserServiceApplication",
             "projectName": "user-service",
             "args": "",
+            "vmArgs": "-Dspring.profiles.active=dev",
             "envFile": "${workspaceFolder}/user-service/.env"
         }
     ]
