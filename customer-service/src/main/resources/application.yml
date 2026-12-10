@@ -15,19 +15,6 @@ spring:
   application:
     name: customer-service
 
-  ssl:
-    bundle:
-      jks:
-        internal:
-          keystore:
-            location: ${SERVER_SSL_KEY_STORE:../certificates/customer-service/customer-service.p12}
-            password: ${SERVER_SSL_KEY_STORE_PASSWORD:changeit}
-            type: ${SERVER_SSL_KEY_STORE_TYPE:PKCS12}
-          truststore:
-            location: ${SERVER_SSL_TRUST_STORE:../certificates/customer-service/truststore.p12}
-            password: ${SERVER_SSL_TRUST_STORE_PASSWORD:changeit}
-            type: ${SERVER_SSL_TRUST_STORE_TYPE:PKCS12}
-
   datasource:
     # microservices/currentSchema=customers, não um banco "customer_db" separado - schema e
     # role já provisionados em dev-infrastructure/postgres/init/01-create-schemas.sql.
