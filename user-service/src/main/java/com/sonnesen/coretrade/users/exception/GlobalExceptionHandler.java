@@ -3,6 +3,7 @@ package com.sonnesen.coretrade.users.exception;
 import java.util.List;
 
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;
@@ -29,11 +30,20 @@ public class GlobalExceptionHandler {
     // (existsByUsername/existsByEmail) e o INSERT: se duas requisições colidirem nesse
     // intervalo, quem perder a corrida do banco cai aqui em vez de inserir duplicado - a
     // constraint UNIQUE do Postgres é a fonte de verdade final, não o check em código.
-    @ExceptionHandler(DataIntegrityViolationException.class)
-    public ResponseEntity<ErrorResponse> handleDataIntegrityViolation(DataIntegrityViolationException ex) {
+    @ExceptionHandler(DuplicateKeyException.class)
+    public ResponseEntity<ErrorResponse> handleDuplicateKey(DuplicateKeyException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(ErrorResponse.of(HttpStatus.CONFLICT.value(), "Conflict",
                         "Username or email already in use"));
+    }
+
+    // Demais violações de integridade (valor longo demais, NOT NULL, overflow numérico...): dado
+    // inválido que escapou da Bean Validation. Não é duplicidade, então não diz "já em uso".
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ErrorResponse> handleDataIntegrityViolation(DataIntegrityViolationException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(ErrorResponse.of(HttpStatus.BAD_REQUEST.value(), "Bad Request",
+                        "Request data violates a database constraint"));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
