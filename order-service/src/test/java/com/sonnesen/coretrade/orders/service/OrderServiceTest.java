@@ -32,6 +32,7 @@ import com.sonnesen.coretrade.orders.dto.UpdateOrderRequest;
 import com.sonnesen.coretrade.orders.exception.CustomerServiceUnavailableException;
 import com.sonnesen.coretrade.orders.exception.InvalidCustomerException;
 import com.sonnesen.coretrade.orders.exception.InvalidOrderStatusTransitionException;
+import com.sonnesen.coretrade.orders.exception.OrderNotEditableException;
 import com.sonnesen.coretrade.orders.exception.OrderNotFoundException;
 import com.sonnesen.coretrade.orders.repository.OrderRepository;
 
@@ -184,10 +185,52 @@ class OrderServiceTest {
         givenExistingOrder(from);
         when(orderRepository.save(any(Order.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        OrderResponse response = orderService.update(EXISTING_ID,
-                new UpdateOrderRequest("Atualizado", BigDecimal.valueOf(50), to));
+        // Fora de PENDING, descrição e valor precisam vir iguais aos atuais (só o status muda).
+        UpdateOrderRequest request = from == OrderStatus.PENDING
+                ? new UpdateOrderRequest("Atualizado", BigDecimal.valueOf(50), to)
+                : new UpdateOrderRequest("Original", BigDecimal.TEN, to);
+        OrderResponse response = orderService.update(EXISTING_ID, request);
 
         assertEquals(to, response.status(), from + " -> " + to);
+    }
+
+    @Test
+    void update_deveRejeitarAlteracaoDeValor_quandoPedidoConfirmado() {
+        givenExistingOrder(OrderStatus.CONFIRMED);
+
+        assertThrows(OrderNotEditableException.class, () -> orderService.update(EXISTING_ID,
+                new UpdateOrderRequest("Original", BigDecimal.valueOf(999), OrderStatus.CONFIRMED)));
+        verify(orderRepository, never()).save(any());
+    }
+
+    @Test
+    void update_deveRejeitarAlteracaoDeDescricao_quandoPedidoConfirmado() {
+        givenExistingOrder(OrderStatus.CONFIRMED);
+
+        assertThrows(OrderNotEditableException.class, () -> orderService.update(EXISTING_ID,
+                new UpdateOrderRequest("Outra descricao", BigDecimal.TEN, OrderStatus.CONFIRMED)));
+        verify(orderRepository, never()).save(any());
+    }
+
+    @Test
+    void update_deveRejeitarAlteracaoDeDados_aoCancelarPedidoConfirmado() {
+        givenExistingOrder(OrderStatus.CONFIRMED);
+
+        assertThrows(OrderNotEditableException.class, () -> orderService.update(EXISTING_ID,
+                new UpdateOrderRequest("Original", BigDecimal.valueOf(5), OrderStatus.CANCELLED)));
+        verify(orderRepository, never()).save(any());
+    }
+
+    @Test
+    void update_deveTratarValorComOutraEscalaComoIgual_quandoPedidoConfirmado() {
+        givenExistingOrder(OrderStatus.CONFIRMED);
+        when(orderRepository.save(any(Order.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        // 10 e 10.00 são o mesmo valor: o JSON pode trazer a escala que a coluna NUMERIC(12,2) devolve.
+        OrderResponse response = orderService.update(EXISTING_ID,
+                new UpdateOrderRequest("Original", new BigDecimal("10.00"), OrderStatus.CANCELLED));
+
+        assertEquals(OrderStatus.CANCELLED, response.status());
     }
 
     private void givenExistingOrder(OrderStatus status) {

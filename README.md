@@ -65,7 +65,9 @@ executado a partir do seu próprio diretório.
   a Admin API do Kong é um passo manual de primeiro boot).
 - **Soft-delete/cancelamento**: `Customer`/`User` usam a flag `enabled` (nunca deletados
   fisicamente). `Order` transiciona `status` para `CANCELLED` ao "deletar"
-  (PENDING → CONFIRMED → CANCELLED) — cancelar um pedido já cancelado é no-op.
+  (PENDING → CONFIRMED → CANCELLED) — cancelar um pedido já cancelado é no-op. No `PUT`,
+  transições fora desse fluxo (sair de `CANCELLED`, voltar para `PENDING`) e mudanças de
+  descrição/valor fora de `PENDING` respondem 409.
 
 ## Pré-requisitos
 

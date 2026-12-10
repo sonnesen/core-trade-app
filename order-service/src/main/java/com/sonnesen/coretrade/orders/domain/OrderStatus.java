@@ -11,7 +11,8 @@ public enum OrderStatus {
 
     /**
      * Indica se um pedido neste status aceita ser atualizado para {@code target}. Manter o mesmo
-     * status (só editar descrição/valor) é permitido, exceto em pedido cancelado.
+     * status é permitido, exceto em pedido cancelado; descrição e valor só mudam em PENDING
+     * (regra aplicada em OrderService#update).
      */
     public boolean canTransitionTo(OrderStatus target) {
         return switch (this) {

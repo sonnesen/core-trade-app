@@ -20,6 +20,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import com.sonnesen.coretrade.orders.domain.OrderStatus;
 import com.sonnesen.coretrade.orders.exception.InvalidOrderStatusTransitionException;
+import com.sonnesen.coretrade.orders.exception.OrderNotEditableException;
 import com.sonnesen.coretrade.orders.security.SecurityConfig;
 import com.sonnesen.coretrade.orders.service.OrderService;
 
@@ -50,6 +51,21 @@ class OrderControllerErrorHandlingTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"description":"Pedido","totalAmount":10,"status":"PENDING"}"""))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.error").value("Conflict"));
+    }
+
+    @Test
+    void put_edicaoDePedidoForaDePending_deveRetornar409() throws Exception {
+        when(orderService.update(eq("order-1"), any())).thenThrow(
+                new OrderNotEditableException("order-1", OrderStatus.CONFIRMED));
+
+        mockMvc.perform(put("/v1/orders/order-1")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_OPERATOR")))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"description":"Outra","totalAmount":99,"status":"CONFIRMED"}"""))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.status").value(409))
                 .andExpect(jsonPath("$.error").value("Conflict"));
