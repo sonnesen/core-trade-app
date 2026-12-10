@@ -8,9 +8,11 @@ on:
 permissions:
   contents: read
 
+# Em PR, um push novo cancela a execução anterior da mesma branch. Na main não: cada merge
+# precisa da própria execução, senão um merge cancelado fica sem validação.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
@@ -50,6 +52,21 @@ jobs:
         if: matrix.module != 'keycloak-user-storage'
         working-directory: certificates
         run: ./generate-all.sh
+
+      # Só downloads (distribuição do Maven pelo wrapper, plugins e dependências), com novas
+      # tentativas: o Maven Central às vezes responde 429 quando os 4 jobs baixam tudo ao mesmo
+      # tempo com o cache vazio. Os testes ficam no passo seguinte e nunca são repetidos.
+      - name: Baixar Maven e dependências
+        run: |
+          for tentativa in 1 2 3; do
+            if ${{ matrix.mvn }} -B -q dependency:resolve-plugins dependency:resolve; then
+              exit 0
+            fi
+            espera=$((tentativa * 30))
+            echo "::warning::Download falhou (tentativa ${tentativa}/3); nova tentativa em ${espera}s"
+            sleep "${espera}"
+          done
+          exit 1
 
       - name: Build + testes
         run: ${{ matrix.mvn }} -B clean verify
