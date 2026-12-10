@@ -53,11 +53,29 @@ class UserControllerSecurityTest {
     }
 
     @Test
-    void get_autenticadoSemRoleAdmin_deveRetornar200() throws Exception {
+    void get_semRoleAdmin_deveRetornar403() throws Exception {
         when(userService.findAll()).thenReturn(List.of());
 
         mockMvc.perform(get("/v1/users")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void get_comRoleOperator_deveRetornar403() throws Exception {
+        when(userService.findAll()).thenReturn(List.of());
+
+        mockMvc.perform(get("/v1/users")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_OPERATOR"))))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void get_comRoleAdmin_deveRetornar200() throws Exception {
+        when(userService.findAll()).thenReturn(List.of());
+
+        mockMvc.perform(get("/v1/users")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
                 .andExpect(status().isOk());
     }
 

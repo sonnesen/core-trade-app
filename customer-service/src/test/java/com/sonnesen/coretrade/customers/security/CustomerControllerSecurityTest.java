@@ -50,11 +50,20 @@ class CustomerControllerSecurityTest {
     }
 
     @Test
-    void get_autenticadoSemRole_deveRetornar200() throws Exception {
+    void get_semAdminOuOperator_deveRetornar403() throws Exception {
         when(customerService.findAll()).thenReturn(List.of());
 
         mockMvc.perform(get("/v1/customers")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void get_comRoleOperator_deveRetornar200() throws Exception {
+        when(customerService.findAll()).thenReturn(List.of());
+
+        mockMvc.perform(get("/v1/customers")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_OPERATOR"))))
                 .andExpect(status().isOk());
     }
 
