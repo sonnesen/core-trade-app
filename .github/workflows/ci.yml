@@ -8,9 +8,11 @@ on:
 permissions:
   contents: read
 
+# Em PR, um push novo cancela a execução anterior da mesma branch. Na main não: cada merge
+# precisa da própria execução, senão um merge cancelado fica sem validação.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
@@ -50,6 +52,26 @@ jobs:
         if: matrix.module != 'keycloak-user-storage'
         working-directory: certificates
         run: ./generate-all.sh
+
+      # Só downloads (distribuição do Maven pelo wrapper, plugins e dependências), com novas
+      # tentativas: o Maven Central às vezes responde 429 quando os 4 jobs baixam tudo ao mesmo
+      # tempo com o cache vazio. Os testes ficam no passo seguinte e nunca são repetidos.
+      # Plugin com coordenadas completas (mesma versão que o Spring Boot 4.1 gerencia): o prefixo
+      # "dependency:" obriga o Maven a baixar metadados de grupos de plugins, e com o Central lento
+      # essa busca falha com "No plugin found for prefix 'dependency'".
+      - name: Baixar Maven e dependências
+        env:
+          DEPENDENCY_PLUGIN: org.apache.maven.plugins:maven-dependency-plugin:3.10.0
+        run: |
+          for tentativa in 1 2 3; do
+            if ${{ matrix.mvn }} -B -q "${DEPENDENCY_PLUGIN}:resolve-plugins" "${DEPENDENCY_PLUGIN}:resolve"; then
+              exit 0
+            fi
+            espera=$((tentativa * 30))
+            echo "::warning::Download falhou (tentativa ${tentativa}/3); nova tentativa em ${espera}s"
+            sleep "${espera}"
+          done
+          exit 1
 
       - name: Build + testes
         run: ${{ matrix.mvn }} -B clean verify
