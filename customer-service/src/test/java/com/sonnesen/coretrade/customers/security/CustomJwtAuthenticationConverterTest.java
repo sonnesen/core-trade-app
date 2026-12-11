@@ -78,6 +78,31 @@ class CustomJwtAuthenticationConverterTest {
         assertEquals(Set.of("ROLE_OPERATOR"), authorities(converter.convert(jwt)));
     }
 
+    // Claims fora do formato esperado (token de outro emissor/mapper) não podem virar 500:
+    // o token fica sem papéis e as rotas que exigem papel respondem 403.
+    @Test
+    void convert_deveIgnorarRoles_quandoNaoSaoLista() {
+        AbstractAuthenticationToken token = converter.convert(
+                jwt(Map.of("realm_access", Map.of("roles", "ADMIN"))));
+
+        assertTrue(token.getAuthorities().isEmpty());
+    }
+
+    @Test
+    void convert_deveIgnorarItensQueNaoSaoTexto() {
+        AbstractAuthenticationToken token = converter.convert(
+                jwt(Map.of("realm_access", Map.of("roles", List.of("ADMIN", 42, Map.of("x", "y"))))));
+
+        assertEquals(Set.of("ROLE_ADMIN"), authorities(token));
+    }
+
+    @Test
+    void convert_deveIgnorarRealmAccess_quandoNaoEObjeto() {
+        AbstractAuthenticationToken token = converter.convert(jwt(Map.of("realm_access", "ADMIN")));
+
+        assertTrue(token.getAuthorities().isEmpty());
+    }
+
     private static Jwt jwt(Map<String, Object> claims) {
         Jwt.Builder builder = Jwt.withTokenValue("token-value")
                 .header("alg", "RS256")
