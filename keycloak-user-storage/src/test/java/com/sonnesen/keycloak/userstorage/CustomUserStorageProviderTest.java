@@ -33,7 +33,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class CustomUserStorageProviderTest {
 
-    // Hash de "secret123" gerado com jbcrypt (custo 4, propositalmente baixo para o teste rodar
+    // Hash $2a$ de "secret123" gerado com jbcrypt 0.4, a biblioteca anterior (custo 4, propositalmente baixo para o teste rodar
     // rápido - nunca usar custo tão baixo em produção).
     private static final String PASSWORD = "secret123";
     private static final String PASSWORD_HASH = "$2a$04$eCjZw1beLDKFfpUTq/24xeLQYolkJlkQXfOjiAw5WwhmiL.qefALO";
@@ -87,6 +87,17 @@ class CustomUserStorageProviderTest {
         CredentialInput input = credentialInput(PasswordCredentialModel.TYPE, "S3nha-do-user-service!");
         when(repository.findPasswordHash(EXTERNAL_ID))
                 .thenReturn(Optional.of("$2a$10$BoqMJ3BweZok0LqXa7.QaeK3/Dm0F2.0.GiCpcuIf63j82qLX/JTi"));
+
+        assertTrue(provider.isValid(realm, user, input));
+    }
+
+    @Test
+    void isValidAcceptsBcrypt2bPrefix() {
+        // $2b$ (e $2y$) é o mesmo algoritmo com outro prefixo; o jbcrypt 0.4 lançava "Invalid salt revision".
+        UserModel user = userWithId(PREFIXED_ID);
+        CredentialInput input = credentialInput(PasswordCredentialModel.TYPE, "S3nha-do-user-service!");
+        when(repository.findPasswordHash(EXTERNAL_ID))
+                .thenReturn(Optional.of("$2b$10$BoqMJ3BweZok0LqXa7.QaeK3/Dm0F2.0.GiCpcuIf63j82qLX/JTi"));
 
         assertTrue(provider.isValid(realm, user, input));
     }

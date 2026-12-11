@@ -27,7 +27,11 @@
     <keycloak.version>26.0.0</keycloak.version>
     <postgresql.version>42.7.13</postgresql.version>
     <jboss.logging.version>3.6.3.Final</jboss.logging.version>
-    <jbcrypt.version>0.4</jbcrypt.version>
+    <!--
+      Só a classe BCrypt (depende apenas do JDK) é usada. Mesma família da biblioteca que gera os
+      hashes no user-service (BCryptPasswordEncoder), mantida pelo projeto Spring Security.
+    -->
+    <spring-security-crypto.version>7.2.0</spring-security-crypto.version>
     <hikaricp.version>7.1.0</hikaricp.version>
     <junit.version>5.11.4</junit.version>
     <mockito.version>5.14.2</mockito.version>
@@ -95,9 +99,9 @@
 
     <!-- Hash de senha (bcrypt) -->
     <dependency>
-      <groupId>org.mindrot</groupId>
-      <artifactId>jbcrypt</artifactId>
-      <version>${jbcrypt.version}</version>
+      <groupId>org.springframework.security</groupId>
+      <artifactId>spring-security-crypto</artifactId>
+      <version>${spring-security-crypto.version}</version>
     </dependency>
 
     <!-- Para logging no Keycloak -->
@@ -166,7 +170,7 @@
       </plugin>
 
       <!--
-        Gera um fat/uber jar com as dependências de runtime (HikariCP, jbcrypt) embutidas - o
+        Gera um fat/uber jar com as dependências de runtime (HikariCP, spring-security-crypto) embutidas - o
         driver do PostgreSQL não entra, porque é "provided" (ver a dependência acima) -, já que o Keycloak carrega cada provider jar em um classloader isolado que
         não enxerga o classpath de outros jars em providers/. As dependências do Keycloak
         (scope=provided) ficam automaticamente fora do jar final, pois já são fornecidas pelo
@@ -191,13 +195,13 @@
                 <transformer implementation="org.apache.maven.plugins.shade.resource.ServicesResourceTransformer" />
               </transformers>
               <!--
-                O driver do PostgreSQL é um Multi-Release JAR (META-INF/versions/9,
-                META-INF/versions/11), mas o shade plugin copia esse conteúdo para o jar final
-                sem preservar o atributo "Multi-Release: true" no manifest. O resultado confunde
-                o scanner de classpath do Quarkus (usado pelo Keycloak) ao processar providers/,
-                que falha com NullPointerException em OpenContainerPathTree.getRoots() durante o
-                "kc.sh build". Excluímos esse conteúdo - não precisamos das otimizações
-                específicas de Java 9/11 do driver, só do fallback padrão.
+                Proteção para dependências Multi-Release (META-INF/versions/N): o shade plugin
+                copia esse conteúdo para o jar final sem preservar o atributo "Multi-Release: true"
+                do manifest, e isso já quebrou o scanner de classpath do Quarkus (usado pelo
+                Keycloak) ao processar providers/, com NullPointerException em
+                OpenContainerPathTree.getRoots() no "kc.sh build". Hoje nenhuma dependência
+                embutida (HikariCP, spring-security-crypto) tem esse conteúdo; o filtro fica para
+                que uma futura não traga o problema de volta.
               -->
               <filters>
                 <filter>
