@@ -1,15 +1,16 @@
 # syntax=docker/dockerfile:1
 
 # ---------- Stage 1: build ----------
-FROM maven:3.9-eclipse-temurin-25-noble AS build
+# Maven pelo wrapper do módulo (mesma versão de .mvn/wrapper/maven-wrapper.properties usada no CI).
+FROM eclipse-temurin:25-jdk-noble AS build
 WORKDIR /workspace
 
-# Cacheia as dependencias do Maven em uma camada separada do codigo-fonte
-COPY pom.xml .
-RUN mvn -B -q dependency:go-offline || true
-
+COPY .mvn ./.mvn
+COPY mvnw pom.xml ./
 COPY src ./src
-RUN mvn -B -q clean package -DskipTests
+# O cache do BuildKit guarda o ~/.m2 entre builds (no lugar do antigo "go-offline || true", que
+# engolia erros). Os testes ficam fora da imagem: precisam de Docker (Testcontainers) e já rodam no CI.
+RUN --mount=type=cache,target=/root/.m2 ./mvnw -B -q clean package -DskipTests
 
 # ---------- Stage 2: runtime ----------
 FROM eclipse-temurin:25-jre-noble AS runtime
@@ -20,5 +21,9 @@ COPY --from=build /workspace/target/*.jar app.jar
 RUN chown -R orderservice:orderservice /app
 USER orderservice
 
-EXPOSE 8080
+# HTTPS com mTLS (server.port em application.yml).
+EXPOSE 8082
+# Os keystores não vão na imagem. Com WORKDIR /app, o caminho padrão ../certificates/order-service/ aponta
+# para /certificates/order-service/: monte a pasta certificates/ do repositório em /certificates
+# (ver "Rodando em container" no README) ou aponte SERVER_SSL_KEY_STORE/SERVER_SSL_TRUST_STORE.
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]
