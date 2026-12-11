@@ -8,11 +8,4 @@ import java.time.Instant;
  * Java do customer-service, só do contrato HTTP entre os dois.
  */
 public record CustomerDto(
-        String id,
-        String name,
-        String email,
-        String phone,
-        boolean enabled,
-        Instant createdAt,
-        Instant updatedAt) {
-}
+        String id, String name, String email, String phone, boolean enabled, Instant createdAt, Instant updatedAt) {}

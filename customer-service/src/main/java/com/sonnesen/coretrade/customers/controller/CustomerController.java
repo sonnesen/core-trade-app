@@ -1,7 +1,11 @@
 package com.sonnesen.coretrade.customers.controller;
 
+import com.sonnesen.coretrade.customers.dto.CreateCustomerRequest;
+import com.sonnesen.coretrade.customers.dto.CustomerResponse;
+import com.sonnesen.coretrade.customers.dto.UpdateCustomerRequest;
+import com.sonnesen.coretrade.customers.service.CustomerService;
+import jakarta.validation.Valid;
 import java.util.List;
-
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -12,13 +16,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-
-import com.sonnesen.coretrade.customers.dto.CreateCustomerRequest;
-import com.sonnesen.coretrade.customers.dto.CustomerResponse;
-import com.sonnesen.coretrade.customers.dto.UpdateCustomerRequest;
-import com.sonnesen.coretrade.customers.service.CustomerService;
-
-import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/v1/customers")

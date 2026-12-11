@@ -1,7 +1,6 @@
 package com.sonnesen.coretrade.users.exception;
 
 import java.util.List;
-
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
@@ -32,8 +31,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(DuplicateKeyException.class)
     public ResponseEntity<ErrorResponse> handleDuplicateKey(DuplicateKeyException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body(ErrorResponse.of(HttpStatus.CONFLICT.value(), "Conflict",
-                        "Username or email already in use"));
+                .body(ErrorResponse.of(HttpStatus.CONFLICT.value(), "Conflict", "Username or email already in use"));
     }
 
     // Demais violações de integridade (valor longo demais, NOT NULL, overflow numérico...): dado
@@ -41,8 +39,8 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ErrorResponse> handleDataIntegrityViolation(DataIntegrityViolationException ex) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(ErrorResponse.of(HttpStatus.BAD_REQUEST.value(), "Bad Request",
-                        "Request data violates a database constraint"));
+                .body(ErrorResponse.of(
+                        HttpStatus.BAD_REQUEST.value(), "Bad Request", "Request data violates a database constraint"));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -51,7 +49,6 @@ public class GlobalExceptionHandler {
                 .map(e -> e.getField() + ": " + e.getDefaultMessage())
                 .toList();
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(ErrorResponse.of(HttpStatus.BAD_REQUEST.value(), "Bad Request",
-                        "Validation failed", details));
+                .body(ErrorResponse.of(HttpStatus.BAD_REQUEST.value(), "Bad Request", "Validation failed", details));
     }
 }

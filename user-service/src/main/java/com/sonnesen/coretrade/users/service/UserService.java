@@ -1,12 +1,5 @@
 package com.sonnesen.coretrade.users.service;
 
-import java.time.Instant;
-import java.util.List;
-import java.util.Locale;
-
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.stereotype.Service;
-
 import com.sonnesen.coretrade.users.domain.User;
 import com.sonnesen.coretrade.users.dto.CreateUserRequest;
 import com.sonnesen.coretrade.users.dto.UpdateUserRequest;
@@ -14,6 +7,11 @@ import com.sonnesen.coretrade.users.dto.UserResponse;
 import com.sonnesen.coretrade.users.exception.DuplicateUserException;
 import com.sonnesen.coretrade.users.exception.UserNotFoundException;
 import com.sonnesen.coretrade.users.repository.UserRepository;
+import java.time.Instant;
+import java.util.List;
+import java.util.Locale;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
 
 @Service
 public class UserService {
@@ -42,23 +40,14 @@ public class UserService {
         // id = null é proposital: é o que faz o Spring Data JDBC tratar isto como INSERT (não
         // UPDATE) e deixar o Postgres gerar o id via DEFAULT gen_random_uuid()::text. Ver
         // javadoc de User para detalhes.
-        User newUser = new User(
-                null,
-                username,
-                email,
-                passwordEncoder.encode(request.password()),
-                true,
-                now,
-                now);
+        User newUser = new User(null, username, email, passwordEncoder.encode(request.password()), true, now, now);
 
         User saved = userRepository.save(newUser);
         return UserResponse.from(saved);
     }
 
     public List<UserResponse> findAll() {
-        return userRepository.findAll().stream()
-                .map(UserResponse::from)
-                .toList();
+        return userRepository.findAll().stream().map(UserResponse::from).toList();
     }
 
     public UserResponse findById(String id) {

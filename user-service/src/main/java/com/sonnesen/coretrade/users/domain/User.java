@@ -1,7 +1,6 @@
 package com.sonnesen.coretrade.users.domain;
 
 import java.time.Instant;
-
 import org.springframework.data.annotation.Id;
 import org.springframework.data.relational.core.mapping.Table;
 
@@ -28,5 +27,4 @@ public record User(
         String passwordHash,
         boolean enabled,
         Instant createdAt,
-        Instant updatedAt) {
-}
+        Instant updatedAt) {}

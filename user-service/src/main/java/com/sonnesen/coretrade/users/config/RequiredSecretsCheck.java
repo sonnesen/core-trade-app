@@ -1,7 +1,6 @@
 package com.sonnesen.coretrade.users.config;
 
 import java.util.List;
-
 import org.springframework.beans.factory.config.BeanFactoryPostProcessor;
 import org.springframework.beans.factory.config.ConfigurableListableBeanFactory;
 import org.springframework.context.EnvironmentAware;
@@ -21,8 +20,8 @@ import org.springframework.stereotype.Component;
 @Component
 public class RequiredSecretsCheck implements BeanFactoryPostProcessor, EnvironmentAware {
 
-    static final List<String> REQUIRED = List.of(
-            "DB_PASS", "SERVER_SSL_KEY_STORE_PASSWORD", "SERVER_SSL_TRUST_STORE_PASSWORD");
+    static final List<String> REQUIRED =
+            List.of("DB_PASS", "SERVER_SSL_KEY_STORE_PASSWORD", "SERVER_SSL_TRUST_STORE_PASSWORD");
 
     private Environment environment;
 

@@ -10,6 +10,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.sonnesen.coretrade.users.security.SecurityConfig;
+import com.sonnesen.coretrade.users.service.UserService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -21,9 +23,6 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
-
-import com.sonnesen.coretrade.users.security.SecurityConfig;
-import com.sonnesen.coretrade.users.service.UserService;
 
 /**
  * Tradução de violações de integridade do banco em
@@ -48,7 +47,8 @@ class UserControllerErrorHandlingTest {
 
     @Test
     void post_violacaoDeUnicidade_deveRetornar409() throws Exception {
-        when(service.create(any())).thenThrow(new DuplicateKeyException("duplicate key value violates unique constraint"));
+        when(service.create(any()))
+                .thenThrow(new DuplicateKeyException("duplicate key value violates unique constraint"));
 
         mockMvc.perform(post("/v1/users")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN")))
@@ -60,8 +60,8 @@ class UserControllerErrorHandlingTest {
 
     @Test
     void post_outraViolacaoDeIntegridade_deveRetornar400SemDizerQueJaEstaEmUso() throws Exception {
-        when(service.create(any())).thenThrow(
-                new DataIntegrityViolationException("value too long for type character varying(255)"));
+        when(service.create(any()))
+                .thenThrow(new DataIntegrityViolationException("value too long for type character varying(255)"));
 
         mockMvc.perform(post("/v1/users")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN")))

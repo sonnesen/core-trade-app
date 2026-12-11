@@ -1,7 +1,6 @@
 package com.sonnesen.coretrade.customers.domain;
 
 import java.time.Instant;
-
 import org.springframework.data.annotation.Id;
 import org.springframework.data.relational.core.mapping.Table;
 
@@ -25,5 +24,4 @@ public record Customer(
         String phone,
         boolean enabled,
         Instant createdAt,
-        Instant updatedAt) {
-}
+        Instant updatedAt) {}

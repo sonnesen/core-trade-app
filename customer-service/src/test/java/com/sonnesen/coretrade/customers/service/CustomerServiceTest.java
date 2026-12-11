@@ -10,16 +10,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import java.time.Instant;
-import java.util.Optional;
-
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
-
 import com.sonnesen.coretrade.customers.domain.Customer;
 import com.sonnesen.coretrade.customers.dto.CreateCustomerRequest;
 import com.sonnesen.coretrade.customers.dto.CustomerResponse;
@@ -27,6 +17,14 @@ import com.sonnesen.coretrade.customers.dto.UpdateCustomerRequest;
 import com.sonnesen.coretrade.customers.exception.CustomerNotFoundException;
 import com.sonnesen.coretrade.customers.exception.DuplicateCustomerException;
 import com.sonnesen.coretrade.customers.repository.CustomerRepository;
+import java.time.Instant;
+import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
 class CustomerServiceTest {
@@ -49,8 +47,14 @@ class CustomerServiceTest {
         when(customerRepository.existsByEmail("alice@example.com")).thenReturn(false);
         when(customerRepository.save(any(Customer.class))).thenAnswer(invocation -> {
             Customer toSave = invocation.getArgument(0);
-            return new Customer(EXISTING_ID, toSave.name(), toSave.email(), toSave.phone(),
-                    toSave.enabled(), toSave.createdAt(), toSave.updatedAt());
+            return new Customer(
+                    EXISTING_ID,
+                    toSave.name(),
+                    toSave.email(),
+                    toSave.phone(),
+                    toSave.enabled(),
+                    toSave.createdAt(),
+                    toSave.updatedAt());
         });
 
         CustomerResponse response = customerService.create(request);
@@ -85,19 +89,27 @@ class CustomerServiceTest {
     void update_deveLancarCustomerNotFoundException_quandoIdInexistente() {
         when(customerRepository.findById("nao-existe")).thenReturn(Optional.empty());
 
-        assertThrows(CustomerNotFoundException.class,
-                () -> customerService.update("nao-existe", new UpdateCustomerRequest("Bob", "bob@example.com", null, true)));
+        assertThrows(
+                CustomerNotFoundException.class,
+                () -> customerService.update(
+                        "nao-existe", new UpdateCustomerRequest("Bob", "bob@example.com", null, true)));
     }
 
     @Test
     void update_deveAtualizarCamposPreservandoIdECreatedAt() {
-        Customer existing = new Customer(EXISTING_ID, "Alice", "old@example.com", "111",
-                true, Instant.parse("2026-01-01T00:00:00Z"), Instant.parse("2026-01-01T00:00:00Z"));
+        Customer existing = new Customer(
+                EXISTING_ID,
+                "Alice",
+                "old@example.com",
+                "111",
+                true,
+                Instant.parse("2026-01-01T00:00:00Z"),
+                Instant.parse("2026-01-01T00:00:00Z"));
         when(customerRepository.findById(EXISTING_ID)).thenReturn(Optional.of(existing));
         when(customerRepository.save(any(Customer.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        CustomerResponse response = customerService.update(EXISTING_ID,
-                new UpdateCustomerRequest("Alice Updated", "new@example.com", "222", false));
+        CustomerResponse response = customerService.update(
+                EXISTING_ID, new UpdateCustomerRequest("Alice Updated", "new@example.com", "222", false));
 
         ArgumentCaptor<Customer> captor = ArgumentCaptor.forClass(Customer.class);
         verify(customerRepository).save(captor.capture());
@@ -121,8 +133,14 @@ class CustomerServiceTest {
 
     @Test
     void delete_deveDesabilitarCliente_semRemoverLinha() {
-        Customer existing = new Customer(EXISTING_ID, "Alice", "alice@example.com", "111",
-                true, Instant.parse("2026-01-01T00:00:00Z"), Instant.parse("2026-01-01T00:00:00Z"));
+        Customer existing = new Customer(
+                EXISTING_ID,
+                "Alice",
+                "alice@example.com",
+                "111",
+                true,
+                Instant.parse("2026-01-01T00:00:00Z"),
+                Instant.parse("2026-01-01T00:00:00Z"));
         when(customerRepository.findById(EXISTING_ID)).thenReturn(Optional.of(existing));
         when(customerRepository.save(any(Customer.class))).thenAnswer(invocation -> invocation.getArgument(0));
 

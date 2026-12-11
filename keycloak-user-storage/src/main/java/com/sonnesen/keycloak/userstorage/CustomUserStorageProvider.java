@@ -2,7 +2,6 @@ package com.sonnesen.keycloak.userstorage;
 
 import java.util.Map;
 import java.util.stream.Stream;
-
 import org.keycloak.component.ComponentModel;
 import org.keycloak.credential.CredentialInput;
 import org.keycloak.credential.CredentialInputValidator;
@@ -42,23 +41,23 @@ public class CustomUserStorageProvider
         // O id recebido aqui já vem prefixado pelo Keycloak como "f:<componentId>:<externalId>"
         // (StorageId.keycloakId). É preciso extrair o id "cru" antes de consultar a nossa tabela.
         String externalId = StorageId.externalId(id);
-        return repository.findById(externalId)
+        return repository
+                .findById(externalId)
                 .map(user -> toAdapter(realm, user))
                 .orElse(null);
     }
 
     @Override
     public UserModel getUserByUsername(RealmModel realm, String username) {
-        return repository.findByUsername(username)
+        return repository
+                .findByUsername(username)
                 .map(user -> toAdapter(realm, user))
                 .orElse(null);
     }
 
     @Override
     public UserModel getUserByEmail(RealmModel realm, String email) {
-        return repository.findByEmail(email)
-                .map(user -> toAdapter(realm, user))
-                .orElse(null);
+        return repository.findByEmail(email).map(user -> toAdapter(realm, user)).orElse(null);
     }
 
     // ---- UserQueryProvider (= UserQueryMethodsProvider + UserCountMethodsProvider no KC 26) ----
@@ -71,14 +70,15 @@ public class CustomUserStorageProvider
     }
 
     @Override
-    public Stream<UserModel> searchForUserStream(RealmModel realm, Map<String, String> params, Integer firstResult, Integer maxResults) {
+    public Stream<UserModel> searchForUserStream(
+            RealmModel realm, Map<String, String> params, Integer firstResult, Integer maxResults) {
         String search = params.getOrDefault(UserModel.SEARCH, params.get(UserModel.USERNAME));
-        return repository.search(search, firstResult, maxResults).stream()
-                .map(user -> toAdapter(realm, user));
+        return repository.search(search, firstResult, maxResults).stream().map(user -> toAdapter(realm, user));
     }
 
     @Override
-    public Stream<UserModel> getGroupMembersStream(RealmModel realm, GroupModel group, Integer firstResult, Integer maxResults) {
+    public Stream<UserModel> getGroupMembersStream(
+            RealmModel realm, GroupModel group, Integer firstResult, Integer maxResults) {
         // A tabela externa é um diretório plano de usuários (username/email/enabled), sem
         // conceito de grupo. O contrato do SPI exige um Stream não-nulo aqui, nunca uma exceção.
         return Stream.empty();
@@ -111,7 +111,8 @@ public class CustomUserStorageProvider
             return false;
         }
         String externalId = StorageId.externalId(user.getId());
-        return repository.findPasswordHash(externalId)
+        return repository
+                .findPasswordHash(externalId)
                 .map(hash -> BCrypt.checkpw(input.getChallengeResponse(), hash))
                 .orElse(false);
     }

@@ -9,7 +9,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
-
 import org.junit.jupiter.api.Test;
 import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.core.GrantedAuthority;
@@ -62,8 +61,7 @@ class CustomJwtAuthenticationConverterTest {
 
     @Test
     void convert_deveRetornarSemAuthorities_quandoListaDeRolesVazia() {
-        AbstractAuthenticationToken token = converter.convert(
-                jwt(Map.of("realm_access", Map.of("roles", List.of()))));
+        AbstractAuthenticationToken token = converter.convert(jwt(Map.of("realm_access", Map.of("roles", List.of()))));
 
         assertTrue(token.getAuthorities().isEmpty());
     }
@@ -82,16 +80,15 @@ class CustomJwtAuthenticationConverterTest {
     // o token fica sem papéis e as rotas que exigem papel respondem 403.
     @Test
     void convert_deveIgnorarRoles_quandoNaoSaoLista() {
-        AbstractAuthenticationToken token = converter.convert(
-                jwt(Map.of("realm_access", Map.of("roles", "ADMIN"))));
+        AbstractAuthenticationToken token = converter.convert(jwt(Map.of("realm_access", Map.of("roles", "ADMIN"))));
 
         assertTrue(token.getAuthorities().isEmpty());
     }
 
     @Test
     void convert_deveIgnorarItensQueNaoSaoTexto() {
-        AbstractAuthenticationToken token = converter.convert(
-                jwt(Map.of("realm_access", Map.of("roles", List.of("ADMIN", 42, Map.of("x", "y"))))));
+        AbstractAuthenticationToken token =
+                converter.convert(jwt(Map.of("realm_access", Map.of("roles", List.of("ADMIN", 42, Map.of("x", "y"))))));
 
         assertEquals(Set.of("ROLE_ADMIN"), authorities(token));
     }

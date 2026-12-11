@@ -1,13 +1,12 @@
 package com.sonnesen.keycloak.userstorage;
 
+import com.zaxxer.hikari.HikariDataSource;
 import org.jboss.logging.Logger;
 import org.keycloak.Config;
 import org.keycloak.component.ComponentModel;
 import org.keycloak.models.KeycloakSession;
 import org.keycloak.models.KeycloakSessionFactory;
 import org.keycloak.storage.UserStorageProviderFactory;
-
-import com.zaxxer.hikari.HikariDataSource;
 
 /**
  * Factory do provider. O Keycloak mantém uma única instância desta classe por servidor (é ela

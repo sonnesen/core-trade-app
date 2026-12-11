@@ -8,7 +8,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
-
 import javax.sql.DataSource;
 
 public class ExternalUserRepository {
@@ -23,7 +22,7 @@ public class ExternalUserRepository {
         String sql = "SELECT id, username, email, enabled FROM tb_users WHERE username = ?";
 
         try (Connection connection = dataSource.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
+                PreparedStatement statement = connection.prepareStatement(sql)) {
 
             // O user-service grava em minúsculas (V2 normalizou o legado); o Keycloak também
             // costuma passar o username em minúsculas, mas a consulta não depende disso.
@@ -45,7 +44,7 @@ public class ExternalUserRepository {
         String sql = "SELECT password_hash FROM tb_users WHERE id = ?";
 
         try (Connection connection = dataSource.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
+                PreparedStatement statement = connection.prepareStatement(sql)) {
 
             statement.setString(1, userId);
 
@@ -65,7 +64,7 @@ public class ExternalUserRepository {
         String sql = "SELECT id, username, email, enabled FROM tb_users WHERE id = ?";
 
         try (Connection connection = dataSource.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
+                PreparedStatement statement = connection.prepareStatement(sql)) {
 
             statement.setString(1, id);
 
@@ -85,7 +84,7 @@ public class ExternalUserRepository {
         String sql = "SELECT id, username, email, enabled FROM tb_users WHERE email = ?";
 
         try (Connection connection = dataSource.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
+                PreparedStatement statement = connection.prepareStatement(sql)) {
 
             statement.setString(1, email.toLowerCase(Locale.ROOT));
 
@@ -105,8 +104,8 @@ public class ExternalUserRepository {
         String sql = "SELECT COUNT(*) FROM tb_users";
 
         try (Connection connection = dataSource.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql);
-             ResultSet resultSet = statement.executeQuery()) {
+                PreparedStatement statement = connection.prepareStatement(sql);
+                ResultSet resultSet = statement.executeQuery()) {
 
             return resultSet.next() ? resultSet.getInt(1) : 0;
         } catch (SQLException e) {
@@ -135,7 +134,7 @@ public class ExternalUserRepository {
         }
 
         try (Connection connection = dataSource.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql.toString())) {
+                PreparedStatement statement = connection.prepareStatement(sql.toString())) {
 
             if (hasSearch) {
                 String pattern = "%" + escapeLike(search) + "%";
@@ -160,8 +159,7 @@ public class ExternalUserRepository {
                 resultSet.getString("id"),
                 resultSet.getString("username"),
                 resultSet.getString("email"),
-                resultSet.getBoolean("enabled")
-        );
+                resultSet.getBoolean("enabled"));
     }
 
     // O termo de busca é texto literal: %, _ e a própria barra não podem agir como curinga.

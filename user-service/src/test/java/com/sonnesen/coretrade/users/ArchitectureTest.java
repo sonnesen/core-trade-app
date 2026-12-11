@@ -23,17 +23,30 @@ class ArchitectureTest {
     @ArchTest
     static final ArchRule CAMADAS = layeredArchitecture()
             .consideringOnlyDependenciesInLayers()
-            .layer("Controller").definedBy(BASE + ".controller..")
-            .layer("Service").definedBy(BASE + ".service..")
-            .layer("Repository").definedBy(BASE + ".repository..")
-            .whereLayer("Controller").mayNotBeAccessedByAnyLayer()
-            .whereLayer("Service").mayOnlyBeAccessedByLayers("Controller")
-            .whereLayer("Repository").mayOnlyBeAccessedByLayers("Service");
+            .layer("Controller")
+            .definedBy(BASE + ".controller..")
+            .layer("Service")
+            .definedBy(BASE + ".service..")
+            .layer("Repository")
+            .definedBy(BASE + ".repository..")
+            .whereLayer("Controller")
+            .mayNotBeAccessedByAnyLayer()
+            .whereLayer("Service")
+            .mayOnlyBeAccessedByLayers("Controller")
+            .whereLayer("Repository")
+            .mayOnlyBeAccessedByLayers("Service");
 
     @ArchTest
     static final ArchRule DOMINIO_ISOLADO = noClasses()
-            .that().resideInAPackage(BASE + ".domain..")
-            .should().dependOnClassesThat().resideInAnyPackage(
-                    BASE + ".controller..", BASE + ".service..", BASE + ".repository..", BASE + ".dto..",
-                    "org.springframework.web..", "jakarta.servlet..");
+            .that()
+            .resideInAPackage(BASE + ".domain..")
+            .should()
+            .dependOnClassesThat()
+            .resideInAnyPackage(
+                    BASE + ".controller..",
+                    BASE + ".service..",
+                    BASE + ".repository..",
+                    BASE + ".dto..",
+                    "org.springframework.web..",
+                    "jakarta.servlet..");
 }

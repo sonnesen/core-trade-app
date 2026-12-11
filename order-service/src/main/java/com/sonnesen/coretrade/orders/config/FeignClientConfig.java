@@ -1,11 +1,10 @@
 package com.sonnesen.coretrade.orders.config;
 
+import feign.Client;
+import feign.hc5.ApacheHttp5Client;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-
-import feign.Client;
-import feign.hc5.ApacheHttp5Client;
 
 @Configuration
 public class FeignClientConfig {

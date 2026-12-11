@@ -15,13 +15,11 @@ import org.springframework.test.context.DynamicPropertySource;
 @Import(TestcontainersConfiguration.class)
 class OrderServiceApplicationTests {
 
-	@DynamicPropertySource
-	static void sslProperties(DynamicPropertyRegistry registry) {
-		TestKeyStore.register(registry);
-	}
+    @DynamicPropertySource
+    static void sslProperties(DynamicPropertyRegistry registry) {
+        TestKeyStore.register(registry);
+    }
 
-	@Test
-	void contextLoads() {
-	}
-
+    @Test
+    void contextLoads() {}
 }

@@ -7,7 +7,6 @@ import static org.mockito.Mockito.when;
 
 import java.util.List;
 import java.util.Map;
-
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -50,13 +49,15 @@ class ExternalUserAdapterTest {
 
     @Test
     void getId_devePrefixarOIdExternoComOComponente() {
-        assertEquals("f:" + COMPONENT_ID + ":" + EXTERNAL_ID, adapter(EXTERNAL_ID, "alice@example.com").getId());
+        assertEquals(
+                "f:" + COMPONENT_ID + ":" + EXTERNAL_ID,
+                adapter(EXTERNAL_ID, "alice@example.com").getId());
     }
 
     @Test
     void deveExporOsDadosDaTabelaExterna() {
-        ExternalUserAdapter adapter = new ExternalUserAdapter(session, realm, model, EXTERNAL_ID,
-                "alice", "alice@example.com", false);
+        ExternalUserAdapter adapter =
+                new ExternalUserAdapter(session, realm, model, EXTERNAL_ID, "alice", "alice@example.com", false);
 
         assertEquals("alice", adapter.getUsername());
         assertEquals("alice@example.com", adapter.getEmail());
@@ -95,7 +96,8 @@ class ExternalUserAdapterTest {
         stored.add(UserModel.EMAIL, "valor-antigo@example.com");
         givenFederatedAttributes(stored);
 
-        Map<String, List<String>> attributes = adapter(EXTERNAL_ID, "alice@example.com").getAttributes();
+        Map<String, List<String>> attributes =
+                adapter(EXTERNAL_ID, "alice@example.com").getAttributes();
 
         assertEquals(List.of("alice"), attributes.get(UserModel.USERNAME));
         assertEquals(List.of("alice@example.com"), attributes.get(UserModel.EMAIL));
@@ -108,7 +110,8 @@ class ExternalUserAdapterTest {
     void getAttributes_devePreencherCamposDaTabela_quandoNaoHaAtributosFederados() {
         givenFederatedAttributes(null);
 
-        Map<String, List<String>> attributes = adapter(EXTERNAL_ID, "alice@example.com").getAttributes();
+        Map<String, List<String>> attributes =
+                adapter(EXTERNAL_ID, "alice@example.com").getAttributes();
 
         assertEquals(List.of("alice"), attributes.get(UserModel.USERNAME));
         assertEquals(List.of("alice@example.com"), attributes.get(UserModel.EMAIL));
@@ -129,7 +132,8 @@ class ExternalUserAdapterTest {
 
     private void givenFederatedAttributes(MultivaluedHashMap<String, String> attributes) {
         when(session.getProvider(UserFederatedStorageProvider.class)).thenReturn(federatedStorage);
-        when(federatedStorage.getAttributes(realm, "f:" + COMPONENT_ID + ":" + EXTERNAL_ID)).thenReturn(attributes);
+        when(federatedStorage.getAttributes(realm, "f:" + COMPONENT_ID + ":" + EXTERNAL_ID))
+                .thenReturn(attributes);
     }
 
     private ExternalUserAdapter adapter(String id, String email) {

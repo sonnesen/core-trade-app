@@ -10,16 +10,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import java.time.Instant;
-import java.util.Optional;
-
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.security.crypto.password.PasswordEncoder;
-
 import com.sonnesen.coretrade.users.domain.User;
 import com.sonnesen.coretrade.users.dto.CreateUserRequest;
 import com.sonnesen.coretrade.users.dto.UpdateUserRequest;
@@ -27,6 +17,14 @@ import com.sonnesen.coretrade.users.dto.UserResponse;
 import com.sonnesen.coretrade.users.exception.DuplicateUserException;
 import com.sonnesen.coretrade.users.exception.UserNotFoundException;
 import com.sonnesen.coretrade.users.repository.UserRepository;
+import java.time.Instant;
+import java.util.Optional;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 @ExtendWith(MockitoExtension.class)
 class UserServiceTest {
@@ -55,8 +53,14 @@ class UserServiceTest {
         when(userRepository.save(any(User.class))).thenAnswer(invocation -> {
             User toSave = invocation.getArgument(0);
             // Simula o que o Postgres faria: popula o id gerado pelo DEFAULT.
-            return new User(EXISTING_ID, toSave.username(), toSave.email(), toSave.passwordHash(),
-                    toSave.enabled(), toSave.createdAt(), toSave.updatedAt());
+            return new User(
+                    EXISTING_ID,
+                    toSave.username(),
+                    toSave.email(),
+                    toSave.passwordHash(),
+                    toSave.enabled(),
+                    toSave.createdAt(),
+                    toSave.updatedAt());
         });
 
         UserResponse response = userService.create(request);
@@ -94,15 +98,22 @@ class UserServiceTest {
     void create_deveDetectarDuplicidade_mesmoComOutraCaixa() {
         when(userRepository.existsByUsername("alice")).thenReturn(true);
 
-        assertThrows(DuplicateUserException.class,
+        assertThrows(
+                DuplicateUserException.class,
                 () -> userService.create(new CreateUserRequest("ALICE", "a@example.com", "Password123!")));
         verify(userRepository, never()).save(any());
     }
 
     @Test
     void update_deveGravarEmailEmMinusculas() {
-        User existing = new User(EXISTING_ID, "alice", "old@example.com", "$2a$10$hashfake",
-                true, Instant.parse("2026-01-01T00:00:00Z"), Instant.parse("2026-01-01T00:00:00Z"));
+        User existing = new User(
+                EXISTING_ID,
+                "alice",
+                "old@example.com",
+                "$2a$10$hashfake",
+                true,
+                Instant.parse("2026-01-01T00:00:00Z"),
+                Instant.parse("2026-01-01T00:00:00Z"));
         when(userRepository.findById(EXISTING_ID)).thenReturn(Optional.of(existing));
         when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -143,14 +154,21 @@ class UserServiceTest {
     void update_deveLancarUserNotFoundException_quandoIdInexistente() {
         when(userRepository.findById("nao-existe")).thenReturn(Optional.empty());
 
-        assertThrows(UserNotFoundException.class,
+        assertThrows(
+                UserNotFoundException.class,
                 () -> userService.update("nao-existe", new UpdateUserRequest("x@example.com", true)));
     }
 
     @Test
     void update_devePreservarUsernameESenhaAtualizandoEmailEEnabled() {
-        User existing = new User(EXISTING_ID, "alice", "old@example.com", "$2a$10$hashfake",
-                true, Instant.parse("2026-01-01T00:00:00Z"), Instant.parse("2026-01-01T00:00:00Z"));
+        User existing = new User(
+                EXISTING_ID,
+                "alice",
+                "old@example.com",
+                "$2a$10$hashfake",
+                true,
+                Instant.parse("2026-01-01T00:00:00Z"),
+                Instant.parse("2026-01-01T00:00:00Z"));
         when(userRepository.findById(EXISTING_ID)).thenReturn(Optional.of(existing));
         when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -178,8 +196,14 @@ class UserServiceTest {
 
     @Test
     void delete_deveDesabilitarUsuario_semRemoverLinha() {
-        User existing = new User(EXISTING_ID, "alice", "alice@example.com", "$2a$10$hashfake",
-                true, Instant.parse("2026-01-01T00:00:00Z"), Instant.parse("2026-01-01T00:00:00Z"));
+        User existing = new User(
+                EXISTING_ID,
+                "alice",
+                "alice@example.com",
+                "$2a$10$hashfake",
+                true,
+                Instant.parse("2026-01-01T00:00:00Z"),
+                Instant.parse("2026-01-01T00:00:00Z"));
         when(userRepository.findById(EXISTING_ID)).thenReturn(Optional.of(existing));
         when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
 

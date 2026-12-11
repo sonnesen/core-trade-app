@@ -12,6 +12,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.sonnesen.coretrade.orders.domain.OrderStatus;
+import com.sonnesen.coretrade.orders.exception.InvalidOrderStatusTransitionException;
+import com.sonnesen.coretrade.orders.exception.OrderNotEditableException;
+import com.sonnesen.coretrade.orders.security.SecurityConfig;
+import com.sonnesen.coretrade.orders.service.OrderService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -21,12 +26,6 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
-
-import com.sonnesen.coretrade.orders.domain.OrderStatus;
-import com.sonnesen.coretrade.orders.exception.InvalidOrderStatusTransitionException;
-import com.sonnesen.coretrade.orders.exception.OrderNotEditableException;
-import com.sonnesen.coretrade.orders.security.SecurityConfig;
-import com.sonnesen.coretrade.orders.service.OrderService;
 
 /**
  * Testa a tradução de exceções de regra de negócio para respostas HTTP em
@@ -47,8 +46,9 @@ class OrderControllerErrorHandlingTest {
 
     @Test
     void put_transicaoDeStatusInvalida_deveRetornar409() throws Exception {
-        when(orderService.update(eq("order-1"), any())).thenThrow(
-                new InvalidOrderStatusTransitionException("order-1", OrderStatus.CANCELLED, OrderStatus.PENDING));
+        when(orderService.update(eq("order-1"), any()))
+                .thenThrow(new InvalidOrderStatusTransitionException(
+                        "order-1", OrderStatus.CANCELLED, OrderStatus.PENDING));
 
         mockMvc.perform(put("/v1/orders/order-1")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_OPERATOR")))
@@ -62,8 +62,8 @@ class OrderControllerErrorHandlingTest {
 
     @Test
     void put_edicaoDePedidoForaDePending_deveRetornar409() throws Exception {
-        when(orderService.update(eq("order-1"), any())).thenThrow(
-                new OrderNotEditableException("order-1", OrderStatus.CONFIRMED));
+        when(orderService.update(eq("order-1"), any()))
+                .thenThrow(new OrderNotEditableException("order-1", OrderStatus.CONFIRMED));
 
         mockMvc.perform(put("/v1/orders/order-1")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_OPERATOR")))

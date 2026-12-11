@@ -1,7 +1,6 @@
 package com.sonnesen.coretrade.orders.config;
 
 import javax.net.ssl.SSLContext;
-
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
 import org.apache.hc.client5.http.impl.classic.HttpClients;
 import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager;
@@ -10,7 +9,6 @@ import org.apache.hc.client5.http.ssl.DefaultClientTlsStrategy;
 import org.apache.hc.client5.http.ssl.TlsSocketStrategy;
 import org.springframework.boot.ssl.SslBundle;
 import org.springframework.boot.ssl.SslBundles;
-
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -29,8 +27,6 @@ public class MtlsHttpClientConfiguration {
                 .setTlsSocketStrategy(tlsStrategy)
                 .build();
 
-        return HttpClients.custom()
-                .setConnectionManager(connectionManager)
-                .build();
+        return HttpClients.custom().setConnectionManager(connectionManager).build();
     }
 }

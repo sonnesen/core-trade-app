@@ -1,10 +1,8 @@
 package com.sonnesen.coretrade.users.repository;
 
-import java.util.Optional;
-
-import org.springframework.data.repository.ListCrudRepository;
-
 import com.sonnesen.coretrade.users.domain.User;
+import java.util.Optional;
+import org.springframework.data.repository.ListCrudRepository;
 
 public interface UserRepository extends ListCrudRepository<User, String> {
 
@@ -13,5 +11,4 @@ public interface UserRepository extends ListCrudRepository<User, String> {
     boolean existsByUsername(String username);
 
     boolean existsByEmail(String email);
-
 }
