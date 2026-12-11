@@ -163,6 +163,30 @@ certificado de cliente em Settings → Certificates (um dos `.p12` por serviço 
 `certificates/<service>/`, senha `changeit`), além de importar `certificates/ca/ca.crt` como CA
 confiável ou desabilitar a verificação de certificado SSL para testes locais.
 
+## Rodando em container
+
+Os três serviços têm `Dockerfile` (build com o Maven Wrapper do módulo; precisa de BuildKit, padrão
+no Docker atual). Os keystores não entram na imagem: gere-os (passo 1 de "Como rodar localmente") e
+monte a pasta `certificates/` em `/certificates`, que é para onde o caminho padrão
+`../certificates/<serviço>/` aponta a partir de `/app`:
+
+```bash
+docker build -t customer-service customer-service
+docker run --rm -p 8081:8081 \
+  --user "$(id -u):$(id -g)" \
+  -v "$PWD/certificates:/certificates:ro" \
+  -e DB_HOST=host.docker.internal \
+  -e KEYCLOAK_JWK_SET_URI=http://host.docker.internal:8080/realms/my-realm/protocol/openid-connect/certs \
+  customer-service
+```
+
+Portas: customer-service 8081, order-service 8082, user-service 8083 (todas HTTPS com mTLS). No
+Linux, acrescente `--add-host=host.docker.internal:host-gateway` para alcançar o Postgres e o
+Keycloak do host. O `--user` faz o container rodar com o seu usuário, porque o `generate-all.sh` cria
+as chaves (`<serviço>.p12`) legíveis só pelo dono; não abra as permissões delas. Só a URL das chaves
+muda: o issuer continua `http://localhost:8080/...`, que é o `iss` dos tokens emitidos pelo Keycloak
+do compose (`KC_HOSTNAME: localhost`).
+
 ## Observações importantes (build/infra)
 
 - Use `spring-boot-starter-data-jdbc`, não apenas `spring-boot-starter-jdbc` — este último só traz
