@@ -120,6 +120,16 @@ class ExternalUserRepositoryTest {
     }
 
     @Test
+    void search_deveTratarCuringasDoLikeComoTextoLiteral() throws SQLException {
+        execute("INSERT INTO users.tb_users (id, username, email, password_hash) "
+                + "VALUES ('id-under', 'ann_x', 'ann_x@example.com', 'h')");
+
+        assertEquals(List.of(), usernames(repository.search("%", null, null)));
+        assertEquals(List.of("ann_x"), usernames(repository.search("_", null, null)));
+        assertEquals(List.of(), usernames(repository.search("\\", null, null)));
+    }
+
+    @Test
     void search_deveAplicarPaginacao() {
         assertEquals(List.of("bob"), usernames(repository.search(null, 1, 1)));
         assertEquals(List.of("bob", "carol"), usernames(repository.search(null, 1, null)));

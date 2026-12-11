@@ -121,7 +121,7 @@ public class ExternalUserRepository {
 
         StringBuilder sql = new StringBuilder("SELECT id, username, email, enabled FROM tb_users");
         if (hasSearch) {
-            sql.append(" WHERE username ILIKE ? OR email ILIKE ?");
+            sql.append(" WHERE username ILIKE ? ESCAPE '\\' OR email ILIKE ? ESCAPE '\\'");
         }
         sql.append(" ORDER BY username");
         if (firstResult != null && firstResult > 0) {
@@ -135,7 +135,7 @@ public class ExternalUserRepository {
              PreparedStatement statement = connection.prepareStatement(sql.toString())) {
 
             if (hasSearch) {
-                String pattern = "%" + search + "%";
+                String pattern = "%" + escapeLike(search) + "%";
                 statement.setString(1, pattern);
                 statement.setString(2, pattern);
             }
@@ -159,5 +159,10 @@ public class ExternalUserRepository {
                 resultSet.getString("email"),
                 resultSet.getBoolean("enabled")
         );
+    }
+
+    // O termo de busca é texto literal: %, _ e a própria barra não podem agir como curinga.
+    private static String escapeLike(String value) {
+        return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 }
