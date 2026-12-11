@@ -1,10 +1,5 @@
 package com.sonnesen.coretrade.customers.service;
 
-import java.time.Instant;
-import java.util.List;
-
-import org.springframework.stereotype.Service;
-
 import com.sonnesen.coretrade.customers.domain.Customer;
 import com.sonnesen.coretrade.customers.dto.CreateCustomerRequest;
 import com.sonnesen.coretrade.customers.dto.CustomerResponse;
@@ -12,6 +7,9 @@ import com.sonnesen.coretrade.customers.dto.UpdateCustomerRequest;
 import com.sonnesen.coretrade.customers.exception.CustomerNotFoundException;
 import com.sonnesen.coretrade.customers.exception.DuplicateCustomerException;
 import com.sonnesen.coretrade.customers.repository.CustomerRepository;
+import java.time.Instant;
+import java.util.List;
+import org.springframework.stereotype.Service;
 
 @Service
 public class CustomerService {
@@ -30,23 +28,14 @@ public class CustomerService {
         Instant now = Instant.now();
         // id = null é proposital: é o que faz o Spring Data JDBC tratar isto como INSERT (não
         // UPDATE) e deixar o Postgres gerar o id via DEFAULT gen_random_uuid()::text.
-        Customer newCustomer = new Customer(
-                null,
-                request.name(),
-                request.email(),
-                request.phone(),
-                true,
-                now,
-                now);
+        Customer newCustomer = new Customer(null, request.name(), request.email(), request.phone(), true, now, now);
 
         Customer saved = customerRepository.save(newCustomer);
         return CustomerResponse.from(saved);
     }
 
     public List<CustomerResponse> findAll() {
-        return customerRepository.findAll().stream()
-                .map(CustomerResponse::from)
-                .toList();
+        return customerRepository.findAll().stream().map(CustomerResponse::from).toList();
     }
 
     public CustomerResponse findById(String id) {

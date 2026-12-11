@@ -1,17 +1,10 @@
 package com.sonnesen.coretrade.customers.dto;
 
+import com.sonnesen.coretrade.customers.domain.Customer;
 import java.time.Instant;
 
-import com.sonnesen.coretrade.customers.domain.Customer;
-
 public record CustomerResponse(
-        String id,
-        String name,
-        String email,
-        String phone,
-        boolean enabled,
-        Instant createdAt,
-        Instant updatedAt) {
+        String id, String name, String email, String phone, boolean enabled, Instant createdAt, Instant updatedAt) {
 
     // Mapeamento explícito campo a campo (não serializar Customer diretamente) - mesmo padrão
     // usado no user-service, mesmo sem haver aqui um campo tão sensível quanto passwordHash.

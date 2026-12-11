@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import com.zaxxer.hikari.HikariConfig;
+import com.zaxxer.hikari.HikariDataSource;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -14,15 +16,11 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
-
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.testcontainers.postgresql.PostgreSQLContainer;
-
-import com.zaxxer.hikari.HikariConfig;
-import com.zaxxer.hikari.HikariDataSource;
 
 /**
  * SQL de {@link ExternalUserRepository} contra um Postgres real, com a tabela criada pela própria
@@ -33,8 +31,8 @@ class ExternalUserRepositoryTest {
     // Migrations do user-service (dono da tabela users.tb_users), relativas ao diretório do módulo.
     private static final Path USERS_MIGRATIONS = Path.of("../user-service/src/main/resources/db/migration");
 
-    private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:18.4-alpine")
-            .withUrlParam("currentSchema", "users");
+    private static final PostgreSQLContainer POSTGRES =
+            new PostgreSQLContainer("postgres:18.4-alpine").withUrlParam("currentSchema", "users");
 
     private static HikariDataSource dataSource;
     private static ExternalUserRepository repository;
@@ -75,7 +73,8 @@ class ExternalUserRepositoryTest {
 
     @Test
     void findByUsername_deveMapearTodasAsColunas() {
-        assertEquals(Optional.of(new ExternalUser("id-carol", "carol", "carol@example.com", false)),
+        assertEquals(
+                Optional.of(new ExternalUser("id-carol", "carol", "carol@example.com", false)),
                 repository.findByUsername("carol"));
     }
 
@@ -88,13 +87,16 @@ class ExternalUserRepositoryTest {
     void findByUsernameEEmail_naoDiferenciamMaiusculas() {
         // O user-service grava sempre em minúsculas; a consulta normaliza o parâmetro.
         assertEquals("alice", repository.findByUsername("Alice").orElseThrow().username());
-        assertEquals("alice", repository.findByEmail("ALICE@Example.com").orElseThrow().username());
+        assertEquals(
+                "alice",
+                repository.findByEmail("ALICE@Example.com").orElseThrow().username());
     }
 
     @Test
     void findById_eFindByEmail_devemEncontrarOUsuario() {
         assertEquals("alice", repository.findById("id-alice").orElseThrow().username());
-        assertEquals("bob", repository.findByEmail("bob@corp.test").orElseThrow().username());
+        assertEquals(
+                "bob", repository.findByEmail("bob@corp.test").orElseThrow().username());
         assertEquals(Optional.empty(), repository.findById("nao-existe"));
         assertEquals(Optional.empty(), repository.findByEmail("nao@existe.com"));
     }
@@ -170,7 +172,7 @@ class ExternalUserRepositoryTest {
 
     private static void execute(String sql) throws SQLException {
         try (Connection connection = dataSource.getConnection();
-             Statement statement = connection.createStatement()) {
+                Statement statement = connection.createStatement()) {
             statement.execute(sql);
         }
     }

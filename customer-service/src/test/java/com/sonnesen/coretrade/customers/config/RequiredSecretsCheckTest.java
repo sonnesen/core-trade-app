@@ -11,15 +11,16 @@ class RequiredSecretsCheckTest {
 
     @Test
     void foraDoDev_semAsSenhas_deveFalharListandoAsVariaveis() {
-        MockEnvironment environment = new MockEnvironment()
-                .withProperty("SERVER_SSL_KEY_STORE_PASSWORD", "x");
+        MockEnvironment environment = new MockEnvironment().withProperty("SERVER_SSL_KEY_STORE_PASSWORD", "x");
 
-        IllegalStateException error = assertThrows(IllegalStateException.class,
-                () -> RequiredSecretsCheck.check(environment));
+        IllegalStateException error =
+                assertThrows(IllegalStateException.class, () -> RequiredSecretsCheck.check(environment));
 
-        assertEquals("Variáveis obrigatórias ausentes fora do perfil dev: DB_PASS, "
-                + "SERVER_SSL_TRUST_STORE_PASSWORD. Defina-as no ambiente ou rode com o perfil dev "
-                + "(valores de desenvolvimento).", error.getMessage());
+        assertEquals(
+                "Variáveis obrigatórias ausentes fora do perfil dev: DB_PASS, "
+                        + "SERVER_SSL_TRUST_STORE_PASSWORD. Defina-as no ambiente ou rode com o perfil dev "
+                        + "(valores de desenvolvimento).",
+                error.getMessage());
     }
 
     @Test

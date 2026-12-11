@@ -9,5 +9,4 @@ public record UpdateCustomerRequest(
         @NotBlank @Size(max = 255) String name,
         @NotBlank @Email @Size(max = 255) String email,
         @Size(max = 30) String phone,
-        @NotNull Boolean enabled) {
-}
+        @NotNull Boolean enabled) {}

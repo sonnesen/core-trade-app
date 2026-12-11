@@ -1,11 +1,5 @@
 package com.sonnesen.coretrade.orders.service;
 
-import java.time.Instant;
-import java.util.List;
-import java.util.Objects;
-
-import org.springframework.stereotype.Service;
-
 import com.sonnesen.coretrade.orders.client.CustomerClient;
 import com.sonnesen.coretrade.orders.domain.Order;
 import com.sonnesen.coretrade.orders.domain.OrderStatus;
@@ -19,8 +13,11 @@ import com.sonnesen.coretrade.orders.exception.InvalidOrderStatusTransitionExcep
 import com.sonnesen.coretrade.orders.exception.OrderNotEditableException;
 import com.sonnesen.coretrade.orders.exception.OrderNotFoundException;
 import com.sonnesen.coretrade.orders.repository.OrderRepository;
-
 import feign.FeignException;
+import java.time.Instant;
+import java.util.List;
+import java.util.Objects;
+import org.springframework.stereotype.Service;
 
 @Service
 public class OrderService {
@@ -53,9 +50,7 @@ public class OrderService {
     }
 
     public List<OrderResponse> findAll() {
-        return orderRepository.findAll().stream()
-                .map(OrderResponse::from)
-                .toList();
+        return orderRepository.findAll().stream().map(OrderResponse::from).toList();
     }
 
     public OrderResponse findById(String id) {

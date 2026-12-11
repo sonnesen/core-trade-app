@@ -3,13 +3,12 @@ package com.sonnesen.coretrade.users.dto;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
-
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import jakarta.validation.ValidatorFactory;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 
 /**
  * users.tb_users.email é VARCHAR(255). Sem limite no request, um e-mail maior chegava ao banco
@@ -36,17 +35,23 @@ class UpdateUserRequestValidationTest {
 
     @Test
     void emailCom255Caracteres_deveSerAceito() {
-        assertTrue(validator.validate(new UpdateUserRequest(emailValidoComTamanho(255), true)).isEmpty());
+        assertTrue(validator
+                .validate(new UpdateUserRequest(emailValidoComTamanho(255), true))
+                .isEmpty());
     }
 
     @Test
     void emailComMaisDe255Caracteres_deveSerRejeitado() {
-        assertFalse(validator.validate(new UpdateUserRequest(emailValidoComTamanho(256), true)).isEmpty());
+        assertFalse(validator
+                .validate(new UpdateUserRequest(emailValidoComTamanho(256), true))
+                .isEmpty());
     }
 
     @Test
     void emailValidoCurto_deveSerAceito() {
-        assertTrue(validator.validate(new UpdateUserRequest("alice" + DOMINIO, true)).isEmpty());
+        assertTrue(validator
+                .validate(new UpdateUserRequest("alice" + DOMINIO, true))
+                .isEmpty());
     }
 
     /**

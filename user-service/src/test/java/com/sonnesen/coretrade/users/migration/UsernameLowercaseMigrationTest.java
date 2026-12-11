@@ -8,7 +8,6 @@ import java.sql.DriverManager;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
-
 import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.FlywayException;
 import org.junit.jupiter.api.AfterEach;
@@ -43,8 +42,9 @@ class UsernameLowercaseMigrationTest {
 
         flyway(null).migrate();
 
-        assertEquals("alice alice@example.com|bob bob@example.com|", query(
-                "SELECT username || ' ' || email FROM users.tb_users ORDER BY username"));
+        assertEquals(
+                "alice alice@example.com|bob bob@example.com|",
+                query("SELECT username || ' ' || email FROM users.tb_users ORDER BY username"));
     }
 
     @Test
@@ -68,7 +68,8 @@ class UsernameLowercaseMigrationTest {
     }
 
     private void execute(String sql) throws SQLException {
-        try (Connection connection = connect(); Statement statement = connection.createStatement()) {
+        try (Connection connection = connect();
+                Statement statement = connection.createStatement()) {
             statement.execute(sql);
         }
     }
@@ -76,8 +77,8 @@ class UsernameLowercaseMigrationTest {
     private String query(String sql) throws SQLException {
         StringBuilder rows = new StringBuilder();
         try (Connection connection = connect();
-             Statement statement = connection.createStatement();
-             ResultSet resultSet = statement.executeQuery(sql)) {
+                Statement statement = connection.createStatement();
+                ResultSet resultSet = statement.executeQuery(sql)) {
             while (resultSet.next()) {
                 rows.append(resultSet.getString(1)).append('|');
             }

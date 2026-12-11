@@ -14,11 +14,9 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 @TestConfiguration(proxyBeanMethods = false)
 public class TestcontainersConfiguration {
 
-	@Bean
-	@ServiceConnection
-	PostgreSQLContainer postgresContainer() {
-		return new PostgreSQLContainer("postgres:18.4-alpine")
-				.withUrlParam("currentSchema", "customers");
-	}
-
+    @Bean
+    @ServiceConnection
+    PostgreSQLContainer postgresContainer() {
+        return new PostgreSQLContainer("postgres:18.4-alpine").withUrlParam("currentSchema", "customers");
+    }
 }

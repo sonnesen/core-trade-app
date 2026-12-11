@@ -1,10 +1,9 @@
 package com.sonnesen.coretrade.orders.dto;
 
-import java.math.BigDecimal;
-import java.time.Instant;
-
 import com.sonnesen.coretrade.orders.domain.Order;
 import com.sonnesen.coretrade.orders.domain.OrderStatus;
+import java.math.BigDecimal;
+import java.time.Instant;
 
 public record OrderResponse(
         String id,

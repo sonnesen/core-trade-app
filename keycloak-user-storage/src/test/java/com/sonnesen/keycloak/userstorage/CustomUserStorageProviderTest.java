@@ -12,7 +12,6 @@ import static org.mockito.Mockito.when;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -35,7 +34,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class CustomUserStorageProviderTest {
 
-    // Hash $2a$ de "secret123" gerado com jbcrypt 0.4, a biblioteca anterior (custo 4, propositalmente baixo para o teste rodar
+    // Hash $2a$ de "secret123" gerado com jbcrypt 0.4, a biblioteca anterior (custo 4, propositalmente baixo para o
+    // teste rodar
     // rápido - nunca usar custo tão baixo em produção).
     private static final String PASSWORD = "secret123";
     private static final String PASSWORD_HASH = "$2a$04$eCjZw1beLDKFfpUTq/24xeLQYolkJlkQXfOjiAw5WwhmiL.qefALO";
@@ -185,8 +185,10 @@ class CustomUserStorageProviderTest {
         // Sem "search" (ex.: busca por username exato do Keycloak), usa o parâmetro "username".
         when(repository.search("alice", 0, 10)).thenReturn(List.of());
 
-        assertEquals(0, provider.searchForUserStream(realm, Map.of(UserModel.USERNAME, "alice"), 0, 10)
-                .count());
+        assertEquals(
+                0,
+                provider.searchForUserStream(realm, Map.of(UserModel.USERNAME, "alice"), 0, 10)
+                        .count());
     }
 
     @Test

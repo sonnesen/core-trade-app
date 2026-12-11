@@ -7,9 +7,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.sonnesen.coretrade.orders.controller.OrderController;
+import com.sonnesen.coretrade.orders.domain.OrderStatus;
+import com.sonnesen.coretrade.orders.dto.OrderResponse;
+import com.sonnesen.coretrade.orders.service.OrderService;
 import java.math.BigDecimal;
 import java.util.List;
-
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -19,11 +22,6 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
-
-import com.sonnesen.coretrade.orders.controller.OrderController;
-import com.sonnesen.coretrade.orders.domain.OrderStatus;
-import com.sonnesen.coretrade.orders.dto.OrderResponse;
-import com.sonnesen.coretrade.orders.service.OrderService;
 
 /**
  * Testa somente as regras de autorização declaradas em {@link SecurityConfig} (leitura e escrita
@@ -46,16 +44,14 @@ class OrderControllerSecurityTest {
 
     @Test
     void get_semAutenticacao_deveRetornar401() throws Exception {
-        mockMvc.perform(get("/v1/orders"))
-                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/v1/orders")).andExpect(status().isUnauthorized());
     }
 
     @Test
     void get_semAdminOuOperator_deveRetornar403() throws Exception {
         when(orderService.findAll()).thenReturn(List.of());
 
-        mockMvc.perform(get("/v1/orders")
-                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
+        mockMvc.perform(get("/v1/orders").with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
                 .andExpect(status().isForbidden());
     }
 
@@ -63,8 +59,7 @@ class OrderControllerSecurityTest {
     void get_comRoleOperator_deveRetornar200() throws Exception {
         when(orderService.findAll()).thenReturn(List.of());
 
-        mockMvc.perform(get("/v1/orders")
-                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_OPERATOR"))))
+        mockMvc.perform(get("/v1/orders").with(jwt().authorities(new SimpleGrantedAuthority("ROLE_OPERATOR"))))
                 .andExpect(status().isOk());
     }
 
@@ -80,8 +75,9 @@ class OrderControllerSecurityTest {
 
     @Test
     void post_comRoleAdmin_deveRetornar201() throws Exception {
-        when(orderService.create(any())).thenReturn(
-                new OrderResponse("id-1", "c-1", "Pedido", BigDecimal.TEN, OrderStatus.PENDING, null, null));
+        when(orderService.create(any()))
+                .thenReturn(
+                        new OrderResponse("id-1", "c-1", "Pedido", BigDecimal.TEN, OrderStatus.PENDING, null, null));
 
         mockMvc.perform(post("/v1/orders")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN")))

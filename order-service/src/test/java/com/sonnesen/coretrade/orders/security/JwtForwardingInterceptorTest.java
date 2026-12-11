@@ -3,17 +3,15 @@ package com.sonnesen.coretrade.orders.security;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import feign.RequestTemplate;
 import java.time.Instant;
 import java.util.List;
-
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
-
-import feign.RequestTemplate;
 
 /**
  * Repasse do JWT do usuário nas chamadas Feign ao customer-service: o header Authorization só é
@@ -41,7 +39,9 @@ class JwtForwardingInterceptorTest {
 
         interceptor.apply(template);
 
-        assertEquals(List.of("Bearer token-do-usuario"), List.copyOf(template.headers().get("Authorization")));
+        assertEquals(
+                List.of("Bearer token-do-usuario"),
+                List.copyOf(template.headers().get("Authorization")));
     }
 
     @Test
@@ -55,8 +55,8 @@ class JwtForwardingInterceptorTest {
 
     @Test
     void apply_naoDeveAdicionarAuthorization_quandoAutenticacaoNaoEJwt() {
-        SecurityContextHolder.getContext().setAuthentication(
-                UsernamePasswordAuthenticationToken.authenticated("alice", "n/a", List.of()));
+        SecurityContextHolder.getContext()
+                .setAuthentication(UsernamePasswordAuthenticationToken.authenticated("alice", "n/a", List.of()));
         RequestTemplate template = new RequestTemplate();
 
         interceptor.apply(template);

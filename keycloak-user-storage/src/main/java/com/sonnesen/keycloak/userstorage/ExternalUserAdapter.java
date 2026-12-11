@@ -3,7 +3,6 @@ package com.sonnesen.keycloak.userstorage;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
-
 import org.keycloak.component.ComponentModel;
 import org.keycloak.models.KeycloakSession;
 import org.keycloak.models.RealmModel;
@@ -17,8 +16,14 @@ public class ExternalUserAdapter extends AbstractUserAdapterFederatedStorage {
     private final String email;
     private final boolean enabled;
 
-    public ExternalUserAdapter(KeycloakSession session, RealmModel realm, ComponentModel model, String id,
-            String username, String email, boolean enabled) {
+    public ExternalUserAdapter(
+            KeycloakSession session,
+            RealmModel realm,
+            ComponentModel model,
+            String id,
+            String username,
+            String email,
+            boolean enabled) {
         super(session, realm, model);
         this.storageId = new StorageId(model.getId(), id);
         this.username = username;
