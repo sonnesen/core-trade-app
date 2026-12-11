@@ -72,6 +72,47 @@ class UserServiceTest {
         assertEquals("alice", response.username());
     }
 
+    // O Keycloak passa o username em minúsculas para o SPI (que compara com =): um usuário gravado
+    // como "Alice" nunca conseguiria logar. Username e e-mail são gravados sempre em minúsculas.
+    @Test
+    void create_deveGravarUsernameEEmailEmMinusculas() {
+        CreateUserRequest request = new CreateUserRequest("Alice", "Alice@Example.COM", "Password123!");
+        when(userRepository.existsByUsername("alice")).thenReturn(false);
+        when(userRepository.existsByEmail("alice@example.com")).thenReturn(false);
+        when(passwordEncoder.encode("Password123!")).thenReturn("$2a$10$hashfake");
+        when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        userService.create(request);
+
+        ArgumentCaptor<User> captor = ArgumentCaptor.forClass(User.class);
+        verify(userRepository).save(captor.capture());
+        assertEquals("alice", captor.getValue().username());
+        assertEquals("alice@example.com", captor.getValue().email());
+    }
+
+    @Test
+    void create_deveDetectarDuplicidade_mesmoComOutraCaixa() {
+        when(userRepository.existsByUsername("alice")).thenReturn(true);
+
+        assertThrows(DuplicateUserException.class,
+                () -> userService.create(new CreateUserRequest("ALICE", "a@example.com", "Password123!")));
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void update_deveGravarEmailEmMinusculas() {
+        User existing = new User(EXISTING_ID, "alice", "old@example.com", "$2a$10$hashfake",
+                true, Instant.parse("2026-01-01T00:00:00Z"), Instant.parse("2026-01-01T00:00:00Z"));
+        when(userRepository.findById(EXISTING_ID)).thenReturn(Optional.of(existing));
+        when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        userService.update(EXISTING_ID, new UpdateUserRequest("New@Example.COM", true));
+
+        ArgumentCaptor<User> captor = ArgumentCaptor.forClass(User.class);
+        verify(userRepository).save(captor.capture());
+        assertEquals("new@example.com", captor.getValue().email());
+    }
+
     @Test
     void create_deveLancarDuplicateUserException_quandoUsernameJaExiste() {
         CreateUserRequest request = new CreateUserRequest("alice", "alice@example.com", "Password123!");

@@ -6,6 +6,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 import javax.sql.DataSource;
@@ -24,7 +25,9 @@ public class ExternalUserRepository {
         try (Connection connection = dataSource.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
 
-            statement.setString(1, username);
+            // O user-service grava em minúsculas (V2 normalizou o legado); o Keycloak também
+            // costuma passar o username em minúsculas, mas a consulta não depende disso.
+            statement.setString(1, username.toLowerCase(Locale.ROOT));
 
             try (ResultSet resultSet = statement.executeQuery()) {
                 if (!resultSet.next()) {
@@ -84,7 +87,7 @@ public class ExternalUserRepository {
         try (Connection connection = dataSource.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
 
-            statement.setString(1, email);
+            statement.setString(1, email.toLowerCase(Locale.ROOT));
 
             try (ResultSet resultSet = statement.executeQuery()) {
                 if (!resultSet.next()) {

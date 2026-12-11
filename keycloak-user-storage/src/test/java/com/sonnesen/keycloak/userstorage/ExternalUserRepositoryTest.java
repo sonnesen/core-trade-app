@@ -10,8 +10,10 @@ import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -28,9 +30,8 @@ import com.zaxxer.hikari.HikariDataSource;
  */
 class ExternalUserRepositoryTest {
 
-    // Migration do user-service (dona da tabela users.tb_users), relativa ao diretório do módulo.
-    private static final Path USERS_MIGRATION =
-            Path.of("../user-service/src/main/resources/db/migration/V1__create_users_table.sql");
+    // Migrations do user-service (dono da tabela users.tb_users), relativas ao diretório do módulo.
+    private static final Path USERS_MIGRATIONS = Path.of("../user-service/src/main/resources/db/migration");
 
     private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:18.4-alpine")
             .withUrlParam("currentSchema", "users");
@@ -47,7 +48,9 @@ class ExternalUserRepositoryTest {
         config.setPassword(POSTGRES.getPassword());
         dataSource = new HikariDataSource(config);
         execute("CREATE SCHEMA users");
-        execute(Files.readString(USERS_MIGRATION));
+        for (Path migration : migrationsInVersionOrder()) {
+            execute(Files.readString(migration));
+        }
         repository = new ExternalUserRepository(dataSource);
     }
 
@@ -82,9 +85,10 @@ class ExternalUserRepositoryTest {
     }
 
     @Test
-    void findByUsername_diferenciaMaiusculas() {
-        // Comportamento atual: comparação exata (=). Ver "suspeitas" no PR.
-        assertEquals(Optional.empty(), repository.findByUsername("Alice"));
+    void findByUsernameEEmail_naoDiferenciamMaiusculas() {
+        // O user-service grava sempre em minúsculas; a consulta normaliza o parâmetro.
+        assertEquals("alice", repository.findByUsername("Alice").orElseThrow().username());
+        assertEquals("alice", repository.findByEmail("ALICE@Example.com").orElseThrow().username());
     }
 
     @Test
@@ -149,6 +153,15 @@ class ExternalUserRepositoryTest {
         assertThrows(UserStorageException.class, () -> broken.findPasswordHash("id-alice"));
         assertThrows(UserStorageException.class, broken::count);
         assertThrows(UserStorageException.class, () -> broken.search("a", 0, 10));
+    }
+
+    private static List<Path> migrationsInVersionOrder() throws IOException {
+        try (Stream<Path> files = Files.list(USERS_MIGRATIONS)) {
+            return files.filter(file -> file.getFileName().toString().matches("V\\d+__.*\\.sql"))
+                    .sorted(Comparator.comparingInt(file -> Integer.parseInt(
+                            file.getFileName().toString().substring(1).split("__")[0])))
+                    .toList();
+        }
     }
 
     private static List<String> usernames(List<ExternalUser> users) {
