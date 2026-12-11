@@ -166,16 +166,15 @@
       </plugin>
 
       <!--
-        Gera um fat/uber jar com as dependências de runtime (postgresql, HikariCP, jbcrypt)
-        embutidas, já que o Keycloak carrega cada provider jar em um classloader isolado que
+        Gera um fat/uber jar com as dependências de runtime (HikariCP, jbcrypt) embutidas - o
+        driver do PostgreSQL não entra, porque é "provided" (ver a dependência acima) -, já que o Keycloak carrega cada provider jar em um classloader isolado que
         não enxerga o classpath de outros jars em providers/. As dependências do Keycloak
         (scope=provided) ficam automaticamente fora do jar final, pois já são fornecidas pelo
         próprio servidor em runtime.
 
         Usamos shade (não assembly) por causa do ServicesResourceTransformer: ele faz merge dos
-        arquivos META-INF/services/* de múltiplos jars (o nosso, que registra o
-        UserStorageProviderFactory, e o do driver postgresql, que registra java.sql.Driver) em
-        vez de um sobrescrever o outro.
+        arquivos META-INF/services/* de múltiplos jars (o nosso registra o
+        UserStorageProviderFactory) em vez de um sobrescrever o outro.
       -->
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
