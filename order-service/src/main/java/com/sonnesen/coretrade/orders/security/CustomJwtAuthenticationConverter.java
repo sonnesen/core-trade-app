@@ -20,13 +20,15 @@ public class CustomJwtAuthenticationConverter implements Converter<Jwt, Abstract
         return new JwtAuthenticationToken(source, authorities);
     }
 
+    // Claims fora do formato do Keycloak (realm_access não é objeto, roles não é lista, item não é
+    // texto) são ignorados em vez de lançar ClassCastException (500): o token fica sem papéis.
     private Collection<GrantedAuthority> extractAuthorities(Jwt jwt) {
-        Map<String, Object> realmAccess = jwt.getClaim("realm_access");
-        if (realmAccess == null || !realmAccess.containsKey("roles")) {
+        if (!(jwt.getClaims().get("realm_access") instanceof Map<?, ?> realmAccess)
+                || !(realmAccess.get("roles") instanceof Collection<?> roles)) {
             return List.of();
         }
-        List<String> roles = (List<String>) realmAccess.get("roles");
         return roles.stream()
+                .filter(String.class::isInstance)
                 .map(role -> new SimpleGrantedAuthority("ROLE_" + role))
                 .collect(Collectors.toList());
     }
