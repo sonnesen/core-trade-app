@@ -93,9 +93,12 @@ docker compose up -d
 ```
 
 Isso sobe Postgres, Keycloak (com a SPI e o `realm.json` importados), Kong (proxy `:8443` / Admin
-API `:8001`, esta publicada só em `127.0.0.1` por não ter autenticação, com Services/Routes/plugin JWT pré-semeados pelo container `kong-bootstrap`) e Konga
+API `:8001`, com Services/Routes/plugin JWT pré-semeados pelo container `kong-bootstrap`) e Konga
 (`http://localhost:1337` — após o primeiro boot, complete o wizard e adicione manualmente uma Kong
 Connection apontando para `http://kong:8001`).
+
+Todas as portas do compose são publicadas só em `127.0.0.1` (Postgres, Keycloak e Admin API do Kong
+têm senhas padrão ou nenhuma autenticação): acesse por `localhost`, não pelo IP da máquina na rede.
 
 > ⚠️ `postgres/init/*.sql` só roda contra um volume `postgres-data` **novo**. Se você já tinha um
 > volume de antes, rode `docker compose down -v` (destrói tudo, inclusive dados do Keycloak) ou

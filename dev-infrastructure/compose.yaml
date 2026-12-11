@@ -7,8 +7,10 @@ services:
       POSTGRES_DB: microservices
       POSTGRES_USER: user
       POSTGRES_PASSWORD: userpwd
+    # Todas as portas deste stack são publicadas só no loopback do host (127.0.0.1): é ambiente de
+    # dev, com senhas padrão e serviços sem autenticação, e não deve ficar acessível pela rede.
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - postgres-data:/var/lib/postgresql/18/data
       - ./postgres/init:/docker-entrypoint-initdb.d
@@ -38,7 +40,7 @@ services:
       KC_USER_DB_USERNAME: users_user
       KC_USER_DB_PASSWORD: users_password
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     volumes:
       - ./keycloak/realm.json:/opt/keycloak/data/import/realm.json:ro
       # Diretório com o fat jar do provider (copiar manualmente após "mvn -f
@@ -113,7 +115,7 @@ services:
       KONG_PROXY_ERROR_LOG: /dev/stderr
       KONG_ADMIN_ERROR_LOG: /dev/stderr
     ports:
-      - "8443:8443"
+      - "127.0.0.1:8443:8443"
       # Admin API sem autenticação: publicada só no loopback do host. kong-bootstrap e Konga a
       # acessam pela rede interna do compose (http://kong:8001), sem passar por esta porta.
       - "127.0.0.1:8001:8001"
