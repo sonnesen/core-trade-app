@@ -15,19 +15,6 @@ spring:
   application:
     name: user-service
 
-  ssl:
-    bundle:
-      jks:
-        internal:
-          keystore:
-            location: ${SERVER_SSL_KEY_STORE:../certificates/user-service/user-service.p12}
-            password: ${SERVER_SSL_KEY_STORE_PASSWORD:changeit}
-            type: ${SERVER_SSL_KEY_STORE_TYPE:PKCS12}
-          truststore:
-            location: ${SERVER_SSL_TRUST_STORE:../certificates/user-service/truststore.p12}
-            password: ${SERVER_SSL_TRUST_STORE_PASSWORD:changeit}
-            type: ${SERVER_SSL_TRUST_STORE_TYPE:PKCS12}
-
   datasource:
     # microservices/currentSchema=users, não um banco "user_db" separado - schema e role já
     # provisionados em dev-infrastructure/postgres/init/01-create-schemas.sql. As queries do
