@@ -1,15 +1,8 @@
--- create users
-DO $$
-BEGIN
-    IF NOT EXISTS (
-        SELECT FROM pg_catalog.pg_roles
-        WHERE rolname = 'kong_user'
-    ) THEN
-        CREATE USER kong_user
-            WITH PASSWORD 'kong_password';
-    END IF;
-END
-$$;
+-- create users (senha vinda do .env, ver 01-create-schemas.sql)
+\getenv kong_password KONG_DB_PASSWORD
+
+SELECT format('CREATE USER kong_user WITH PASSWORD %L', :'kong_password')
+WHERE NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = 'kong_user') \gexec
 
 -- create schemas
 CREATE SCHEMA IF NOT EXISTS kong AUTHORIZATION kong_user;

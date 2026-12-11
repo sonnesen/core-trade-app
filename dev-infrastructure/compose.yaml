@@ -5,8 +5,14 @@ services:
     container_name: postgres-container
     environment:
       POSTGRES_DB: microservices
-      POSTGRES_USER: user
-      POSTGRES_PASSWORD: userpwd
+      POSTGRES_USER: ${POSTGRES_USER:?defina em dev-infrastructure/.env (cp .env.example .env)}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina em dev-infrastructure/.env (cp .env.example .env)}
+      # Lidas pelos scripts de postgres/init/ (\getenv) para criar as roles de cada schema.
+      CUSTOMERS_DB_PASSWORD: ${CUSTOMERS_DB_PASSWORD:?defina em dev-infrastructure/.env (cp .env.example .env)}
+      ORDERS_DB_PASSWORD: ${ORDERS_DB_PASSWORD:?defina em dev-infrastructure/.env (cp .env.example .env)}
+      USERS_DB_PASSWORD: ${USERS_DB_PASSWORD:?defina em dev-infrastructure/.env (cp .env.example .env)}
+      KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?defina em dev-infrastructure/.env (cp .env.example .env)}
+      KONG_DB_PASSWORD: ${KONG_DB_PASSWORD:?defina em dev-infrastructure/.env (cp .env.example .env)}
     # Todas as portas deste stack são publicadas só no loopback do host (127.0.0.1): é ambiente de
     # dev, com senhas padrão e serviços sem autenticação, e não deve ficar acessível pela rede.
     ports:
@@ -15,7 +21,7 @@ services:
       - postgres-data:/var/lib/postgresql/18/data
       - ./postgres/init:/docker-entrypoint-initdb.d
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U user -d microservices"]
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d microservices"]
       interval: 1m30s
       timeout: 30s
       retries: 5
@@ -29,16 +35,16 @@ services:
       KC_DB_URL: jdbc:postgresql://postgres:5432/microservices
       KC_DB_SCHEMA: keycloak
       KC_DB_USERNAME: keycloak_user
-      KC_DB_PASSWORD: keycloak_password
-      KEYCLOAK_ADMIN: admin
-      KEYCLOAK_ADMIN_PASSWORD: admin
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?defina em dev-infrastructure/.env (cp .env.example .env)}
+      KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN_USER:?defina em dev-infrastructure/.env (cp .env.example .env)}
+      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?defina em dev-infrastructure/.env (cp .env.example .env)}
       KC_HOSTNAME: localhost
       # Credenciais consumidas por DatabaseConfiguration (keycloak-user-storage) para o pool
       # HikariCP do User Storage SPI customizado - schema/role separados dos usados pelo
       # próprio Keycloak (KC_DB_*) acima.
       KC_USER_DB_URL: jdbc:postgresql://postgres:5432/microservices?currentSchema=users
       KC_USER_DB_USERNAME: users_user
-      KC_USER_DB_PASSWORD: users_password
+      KC_USER_DB_PASSWORD: ${USERS_DB_PASSWORD:?defina em dev-infrastructure/.env (cp .env.example .env)}
     ports:
       - "127.0.0.1:8080:8080"
     volumes:
@@ -66,7 +72,7 @@ services:
       KONG_PG_PORT: "5432"
       KONG_PG_DATABASE: microservices
       KONG_PG_USER: kong_user
-      KONG_PG_PASSWORD: kong_password
+      KONG_PG_PASSWORD: ${KONG_DB_PASSWORD:?defina em dev-infrastructure/.env (cp .env.example .env)}
       KONG_PG_SCHEMA: kong
     command: kong migrations bootstrap
     depends_on:
@@ -87,7 +93,7 @@ services:
       KONG_PG_PORT: "5432"
       KONG_PG_DATABASE: microservices
       KONG_PG_USER: kong_user
-      KONG_PG_PASSWORD: kong_password
+      KONG_PG_PASSWORD: ${KONG_DB_PASSWORD:?defina em dev-infrastructure/.env (cp .env.example .env)}
       KONG_PG_SCHEMA: kong
 
       # Proxy público só em HTTPS/8443 - sem 8000/HTTP, pra não abrir uma porta lateral sem mTLS.
