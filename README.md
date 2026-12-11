@@ -20,7 +20,7 @@ executado a partir do seu próprio diretório.
         ▲                  │
         └── Feign + mTLS ──┘ (valida customerId, encaminha o JWT do usuário)
 
- Postgres: 1 instância, 1 schema + 1 role por serviço (customers/orders/users/keycloak/kong/konga)
+ Postgres: 1 instância, 1 schema + 1 role por serviço (customers/orders/users/keycloak/kong)
  Keycloak: autentica contra users.tb_users via SPI custom (keycloak-user-storage), realm my-realm
 ```
 
@@ -32,7 +32,7 @@ executado a partir do seu próprio diretório.
 | `order-service` | 8082 | Gerencia pedidos (`orders.tb_orders`); ao criar um pedido, valida o `customerId` chamando `customer-service` via OpenFeign (mTLS) |
 | `user-service` | 8083 | Gerencia `users.tb_users` (username/email/password_hash/enabled) — tabela também lida em modo **somente leitura** pelo `keycloak-user-storage` para autenticação |
 | `keycloak-user-storage` | — | Provider SPI custom do Keycloak (jar fat/shaded) que autentica direto contra `users.tb_users` via JDBC/HikariCP, no lugar da tabela de usuários nativa do Keycloak. Roda *dentro* do processo do Keycloak |
-| `dev-infrastructure` | — | Stack local via `docker compose`: Postgres + Keycloak (com o jar da SPI e `realm.json` auto-importado) + Kong (API gateway, mTLS + validação de JWT na borda) + Konga (UI admin do Kong) |
+| `dev-infrastructure` | — | Stack local via `docker compose`: Postgres + Keycloak (com o jar da SPI e `realm.json` auto-importado) + Kong (API gateway, mTLS + validação de JWT na borda, com a UI admin Kong Manager) |
 | `certificates` | — | Scripts que geram uma CA local e certs/truststores mTLS por serviço |
 
 ### Pontos-chave da arquitetura
@@ -56,13 +56,13 @@ executado a partir do seu próprio diretório.
 - **mTLS em todo lugar**: todo serviço escuta apenas em HTTPS com `client-auth: need`, usando
   keystores/truststores PKCS12 por serviço sob `certificates/<service>/`, gerados por uma CA local
   (`certificates/generate-all.sh`).
-- **API gateway (Kong + Konga)**: Kong (Postgres-backed) fica na frente dos 3 serviços, que rodam
+- **API gateway (Kong)**: Kong (Postgres-backed) fica na frente dos 3 serviços, que rodam
   no host (não containerizados) — Kong os alcança via `extra_hosts: host-gateway`. O listener
   público (8443) exige certificado de cliente (mTLS) e valida o JWT do Keycloak via plugin `jwt`
   do Kong (RS256, chave pública fixa capturada no bootstrap — sem refresh automático de JWKS).
   Autorização (ADMIN/OPERATOR) continua exclusivamente em cada serviço Spring; o Kong só valida
-  validade/assinatura do token. Konga é a UI admin do Kong em `http://localhost:1337` (conexão com
-  a Admin API do Kong é um passo manual de primeiro boot).
+  validade/assinatura do token. A UI admin é o Kong Manager OSS, da própria imagem do Kong, em
+  `http://localhost:8002`.
 - **Soft-delete/cancelamento**: `Customer`/`User` usam a flag `enabled` (nunca deletados
   fisicamente). `Order` transiciona `status` para `CANCELLED` ao "deletar"
   (PENDING → CONFIRMED → CANCELLED) — cancelar um pedido já cancelado é no-op. No `PUT`,
@@ -85,7 +85,7 @@ cd certificates
 ./generate-all.sh            # gera a CA + certs que estiverem faltando (idempotente)
 ```
 
-### 2. Subir a infraestrutura (Postgres + Keycloak + Kong + Konga)
+### 2. Subir a infraestrutura (Postgres + Keycloak + Kong)
 
 ```bash
 cd dev-infrastructure
@@ -93,9 +93,8 @@ docker compose up -d
 ```
 
 Isso sobe Postgres, Keycloak (com a SPI e o `realm.json` importados), Kong (proxy `:8443` / Admin
-API `:8001`, com Services/Routes/plugin JWT pré-semeados pelo container `kong-bootstrap`) e Konga
-(`http://localhost:1337` — após o primeiro boot, complete o wizard e adicione manualmente uma Kong
-Connection apontando para `http://kong:8001`).
+API `:8001`, com Services/Routes/plugin JWT pré-semeados pelo container `kong-bootstrap`) e o Kong
+Manager (`http://localhost:8002`, UI admin sem configuração extra).
 
 Todas as portas do compose são publicadas só em `127.0.0.1` (Postgres, Keycloak e Admin API do Kong
 têm senhas padrão ou nenhuma autenticação): acesse por `localhost`, não pelo IP da máquina na rede.
