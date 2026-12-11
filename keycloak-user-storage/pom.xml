@@ -33,6 +33,9 @@
     <mockito.version>5.14.2</mockito.version>
     <!-- Mesma versão que o Spring Boot 4.1 gerencia nos três serviços. -->
     <testcontainers.version>2.0.5</testcontainers.version>
+    <!-- Vazio por padrão; o prepare-agent do JaCoCo, quando roda, preenche com o agente de
+         cobertura. O surefire referencia como @{argLine} (avaliado tarde), ver abaixo. -->
+    <argLine></argLine>
   </properties>
 
   <dependencies>
@@ -155,22 +158,23 @@
           <!-- Byte Buddy (usado pelo Mockito para gerar mocks) ainda não tem suporte oficial ao
                bytecode do Java 25 nesta versão do Mockito; a flag experimental libera o suporte
                preliminar. Sem isso, qualquer @Mock de uma classe concreta falha com
-               "Java 25 (69) is not supported by the current version of Byte Buddy". -->
-          <argLine>-Dnet.bytebuddy.experimental=true</argLine>
+               "Java 25 (69) is not supported by the current version of Byte Buddy".
+               @{argLine} mantém o que outros plugins (ex.: o agente do JaCoCo) puseram na
+               propriedade; um valor fixo aqui o descartava e a cobertura não era medida. -->
+          <argLine>@{argLine} -Dnet.bytebuddy.experimental=true</argLine>
         </configuration>
       </plugin>
 
       <!--
-        Gera um fat/uber jar com as dependências de runtime (postgresql, HikariCP, jbcrypt)
-        embutidas, já que o Keycloak carrega cada provider jar em um classloader isolado que
+        Gera um fat/uber jar com as dependências de runtime (HikariCP, jbcrypt) embutidas - o
+        driver do PostgreSQL não entra, porque é "provided" (ver a dependência acima) -, já que o Keycloak carrega cada provider jar em um classloader isolado que
         não enxerga o classpath de outros jars em providers/. As dependências do Keycloak
         (scope=provided) ficam automaticamente fora do jar final, pois já são fornecidas pelo
         próprio servidor em runtime.
 
         Usamos shade (não assembly) por causa do ServicesResourceTransformer: ele faz merge dos
-        arquivos META-INF/services/* de múltiplos jars (o nosso, que registra o
-        UserStorageProviderFactory, e o do driver postgresql, que registra java.sql.Driver) em
-        vez de um sobrescrever o outro.
+        arquivos META-INF/services/* de múltiplos jars (o nosso registra o
+        UserStorageProviderFactory) em vez de um sobrescrever o outro.
       -->
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>

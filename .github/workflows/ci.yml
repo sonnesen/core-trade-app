@@ -29,9 +29,8 @@ jobs:
             mvn: ./mvnw
           - module: user-service
             mvn: ./mvnw
-          # Sem Maven Wrapper neste módulo: usa o Maven do runner.
           - module: keycloak-user-storage
-            mvn: mvn
+            mvn: ./mvnw
     defaults:
       run:
         working-directory: ${{ matrix.module }}
