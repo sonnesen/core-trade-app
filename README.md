@@ -89,6 +89,7 @@ cd certificates
 
 ```bash
 cd dev-infrastructure
+cp .env.example .env     # credenciais de dev (gitignored); o compose não sobe sem ele
 docker compose up -d
 ```
 
@@ -101,7 +102,8 @@ têm senhas padrão ou nenhuma autenticação): acesse por `localhost`, não pel
 
 > ⚠️ `postgres/init/*.sql` só roda contra um volume `postgres-data` **novo**. Se você já tinha um
 > volume de antes, rode `docker compose down -v` (destrói tudo, inclusive dados do Keycloak) ou
-> aplique o script `02-create-kong-konga-schemas.sql` manualmente.
+> aplique o script `02-create-kong-konga-schemas.sql` manualmente. O mesmo vale para senhas
+> trocadas no `.env`: as roles já criadas mantêm a senha antiga.
 
 ### 3. Subir os três serviços Spring Boot
 
