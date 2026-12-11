@@ -21,7 +21,7 @@ class ArchitectureTest {
     static final String BASE = "com.sonnesen.coretrade.orders";
 
     @ArchTest
-    static final ArchRule camadas = layeredArchitecture()
+    static final ArchRule CAMADAS = layeredArchitecture()
             .consideringOnlyDependenciesInLayers()
             .layer("Controller").definedBy(BASE + ".controller..")
             .layer("Service").definedBy(BASE + ".service..")
@@ -33,7 +33,7 @@ class ArchitectureTest {
             .whereLayer("Client").mayOnlyBeAccessedByLayers("Service");
 
     @ArchTest
-    static final ArchRule dominioIsolado = noClasses()
+    static final ArchRule DOMINIO_ISOLADO = noClasses()
             .that().resideInAPackage(BASE + ".domain..")
             .should().dependOnClassesThat().resideInAnyPackage(
                     BASE + ".controller..", BASE + ".service..", BASE + ".repository..", BASE + ".dto..",
