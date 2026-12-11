@@ -15,7 +15,7 @@
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <!--
       21, não 25: o jar deste módulo roda dentro do processo do Keycloak, cuja imagem
-      quay.io/keycloak/keycloak:26.0.0 embute JDK 21 (não 25). Compilar para bytecode 25 gera um
+      quay.io/keycloak/keycloak:26.8.2 embute JDK 21 (não 25). Compilar para bytecode 25 gera um
       class file que a JVM 21 do container não consegue nem carregar - o Quarkus/Jandex mascara
       esse erro como um NullPointerException enganoso em OpenContainerPathTree.getRoots durante
       "kc.sh build" (bug conhecido: keycloak/keycloak#36482, quarkusio/quarkus#45650), em vez de
@@ -24,7 +24,7 @@
     -->
     <maven.compiler.source>21</maven.compiler.source>
     <maven.compiler.target>21</maven.compiler.target>
-    <keycloak.version>26.0.0</keycloak.version>
+    <keycloak.version>26.8.2</keycloak.version>
     <postgresql.version>42.7.13</postgresql.version>
     <jboss.logging.version>3.6.3.Final</jboss.logging.version>
     <jbcrypt.version>0.4</jbcrypt.version>
