@@ -2,6 +2,7 @@ package com.sonnesen.coretrade.users.service;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Locale;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -26,11 +27,15 @@ public class UserService {
     }
 
     public UserResponse create(CreateUserRequest request) {
-        if (userRepository.existsByUsername(request.username())) {
-            throw new DuplicateUserException("Username already in use: " + request.username());
+        // Sempre em minúsculas: o Keycloak passa o username em minúsculas para o SPI
+        // (keycloak-user-storage), então "Alice" gravado com maiúscula nunca conseguiria logar.
+        String username = normalize(request.username());
+        String email = normalize(request.email());
+        if (userRepository.existsByUsername(username)) {
+            throw new DuplicateUserException("Username already in use: " + username);
         }
-        if (userRepository.existsByEmail(request.email())) {
-            throw new DuplicateUserException("Email already in use: " + request.email());
+        if (userRepository.existsByEmail(email)) {
+            throw new DuplicateUserException("Email already in use: " + email);
         }
 
         Instant now = Instant.now();
@@ -39,8 +44,8 @@ public class UserService {
         // javadoc de User para detalhes.
         User newUser = new User(
                 null,
-                request.username(),
-                request.email(),
+                username,
+                email,
                 passwordEncoder.encode(request.password()),
                 true,
                 now,
@@ -66,7 +71,7 @@ public class UserService {
         User updated = new User(
                 existing.id(),
                 existing.username(),
-                request.email(),
+                normalize(request.email()),
                 existing.passwordHash(),
                 request.enabled(),
                 existing.createdAt(),
@@ -92,6 +97,10 @@ public class UserService {
                 Instant.now());
 
         userRepository.save(disabled);
+    }
+
+    private static String normalize(String value) {
+        return value.toLowerCase(Locale.ROOT);
     }
 
     private User getOrThrow(String id) {
