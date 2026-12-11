@@ -1,9 +1,13 @@
 package com.sonnesen.coretrade.orders.controller;
 
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.startsWith;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -69,5 +73,21 @@ class OrderControllerErrorHandlingTest {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.status").value(409))
                 .andExpect(jsonPath("$.error").value("Conflict"));
+    }
+
+    @Test
+    void post_corpoInvalido_detailsDizCampoEMensagemSemInternos() throws Exception {
+        // details deve ser "campo: mensagem", sem o nome do objeto Java, códigos internos nem o
+        // valor rejeitado (que, numa senha, devolveria o segredo ao cliente e aos logs de proxy).
+        mockMvc.perform(post("/v1/orders")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN")))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"customerId":"","totalAmount":10.00}"""))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.details.length()").value(1))
+                .andExpect(jsonPath("$.details[0]").value(startsWith("customerId: ")))
+                .andExpect(jsonPath("$.details[0]").value(not(containsString("createOrderRequest"))))
+                .andExpect(jsonPath("$.details[0]").value(not(containsString("rejected value"))));
     }
 }

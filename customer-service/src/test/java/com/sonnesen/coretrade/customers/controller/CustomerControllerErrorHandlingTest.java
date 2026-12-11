@@ -1,5 +1,8 @@
 package com.sonnesen.coretrade.customers.controller;
 
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.startsWith;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
@@ -67,5 +70,21 @@ class CustomerControllerErrorHandlingTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.message").value("Request data violates a database constraint"));
+    }
+
+    @Test
+    void post_corpoInvalido_detailsDizCampoEMensagemSemInternos() throws Exception {
+        // details deve ser "campo: mensagem", sem o nome do objeto Java, códigos internos nem o
+        // valor rejeitado (que, numa senha, devolveria o segredo ao cliente e aos logs de proxy).
+        mockMvc.perform(post("/v1/customers")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN")))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"","email":"ana@example.com","phone":"1"}"""))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.details.length()").value(1))
+                .andExpect(jsonPath("$.details[0]").value(startsWith("name: ")))
+                .andExpect(jsonPath("$.details[0]").value(not(containsString("createCustomerRequest"))))
+                .andExpect(jsonPath("$.details[0]").value(not(containsString("rejected value"))));
     }
 }
