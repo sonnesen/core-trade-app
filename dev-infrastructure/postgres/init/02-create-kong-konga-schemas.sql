@@ -17,7 +17,5 @@ CREATE SCHEMA IF NOT EXISTS kong AUTHORIZATION kong_user;
 -- grant privileges to the users
 GRANT ALL PRIVILEGES ON SCHEMA kong TO kong_user;
 
--- Konga não tem uma role/schema aqui de propósito: o driver "pg" que ele embute (~2020) não
--- fala SCRAM-SHA-256 (padrão do Postgres desde a v14), então ele usa o próprio storage local em
--- disco (sails-disk) em vez do Postgres compartilhado - ver comentário no serviço "konga" em
--- compose.yaml.
+-- A UI admin do Kong é o Kong Manager OSS, servido pelo próprio Kong: não precisa de schema.
+-- (O nome do arquivo ainda cita o Konga, que foi removido; scripts de init só rodam em volume novo.)

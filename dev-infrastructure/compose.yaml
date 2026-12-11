@@ -7,8 +7,10 @@ services:
       POSTGRES_DB: microservices
       POSTGRES_USER: user
       POSTGRES_PASSWORD: userpwd
+    # Todas as portas deste stack são publicadas só no loopback do host (127.0.0.1): é ambiente de
+    # dev, com senhas padrão e serviços sem autenticação, e não deve ficar acessível pela rede.
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - postgres-data:/var/lib/postgresql/18/data
       - ./postgres/init:/docker-entrypoint-initdb.d
@@ -38,7 +40,7 @@ services:
       KC_USER_DB_USERNAME: users_user
       KC_USER_DB_PASSWORD: users_password
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     volumes:
       - ./keycloak/realm.json:/opt/keycloak/data/import/realm.json:ro
       # Diretório com o fat jar do provider (copiar manualmente após "mvn -f
@@ -93,6 +95,12 @@ services:
       # Admin API em HTTP puro, dev-only - mesma conveniência de dev dos outros serviços
       # (postgres:5432, keycloak:8080 também expostos sem TLS neste stack local).
       KONG_ADMIN_LISTEN: "0.0.0.0:8001"
+      # Kong Manager OSS: UI admin que vem na própria imagem (substitui o Konga, sem manutenção).
+      # Roda no navegador do host e chama a Admin API por localhost:8001; ADMIN_GUI_URL é a origem
+      # que a Admin API libera no CORS.
+      KONG_ADMIN_GUI_LISTEN: "0.0.0.0:8002"
+      KONG_ADMIN_GUI_URL: "http://localhost:8002"
+      KONG_ADMIN_GUI_API_URL: "http://localhost:8001"
 
       # Identidade do Kong como servidor TLS na ponta pública (SAN: kong.local, localhost, 127.0.0.1).
       KONG_SSL_CERT: /etc/kong/certs/kong.crt
@@ -113,10 +121,11 @@ services:
       KONG_PROXY_ERROR_LOG: /dev/stderr
       KONG_ADMIN_ERROR_LOG: /dev/stderr
     ports:
-      - "8443:8443"
-      # Admin API sem autenticação: publicada só no loopback do host. kong-bootstrap e Konga a
-      # acessam pela rede interna do compose (http://kong:8001), sem passar por esta porta.
+      - "127.0.0.1:8443:8443"
+      # Admin API sem autenticação. O kong-bootstrap a acessa pela rede interna do compose
+      # (http://kong:8001); o Kong Manager, pelo navegador do host.
       - "127.0.0.1:8001:8001"
+      - "127.0.0.1:8002:8002"
     volumes:
       - ../certificates/kong/kong.crt:/etc/kong/certs/kong.crt:ro
       - ../certificates/kong/kong.key:/etc/kong/certs/kong.key:ro
@@ -165,28 +174,6 @@ services:
         # segundos a mais do que o container "up").
         condition: service_started
 
-  konga:
-    image: pantsel/konga:0.14.9
-    container_name: konga
-    environment:
-      NODE_ENV: production
-      # Sem DB_ADAPTER -> Konga cai no adapter padrão dele (sails-disk, arquivo local em
-      # /app/kongadata/konga.db). Decisão deliberada, não um esquecimento: o driver "pg" que o
-      # Konga 0.14.9 embute (~2020) não fala o handshake SCRAM-SHA-256 que o Postgres usa por
-      # padrão desde a v14 ("Unknown authenticationOk message type" ao tentar conectar) - não
-      # há build mais nova do pantsel/konga que corrija isso (projeto sem manutenção). Como o
-      # que o Konga guarda (conexões salvas com o Kong, preferências de UI) é descartável e não
-      # faz parte do domínio do projeto, manter isso fora do Postgres compartilhado evita
-      # reabrir esse driver antigo contra scram-sha-256 sem precisar afrouxar a autenticação do
-      # Postgres pro resto do stack só por causa do Konga.
-      # Segredo dev-only pra assinar os JWTs de sessão da própria UI do Konga (sem relação com
-      # os JWTs do Keycloak/plugin jwt do Kong) - texto puro, mesma convenção do resto do arquivo.
-      TOKEN_SECRET: konga-dev-token-secret
-    ports:
-      - "1337:1337"
-    volumes:
-      - konga-data:/app/kongadata
-
   # Os 3 microsserviços (user-service/customer-service/order-service) não fazem parte desta
   # orquestração - rodam no host via IDE/./mvnw spring-boot:run (ver README). O Kong os alcança
   # via extra_hosts (host-gateway) configurado acima. Os Dockerfiles de cada módulo continuam
@@ -194,4 +181,3 @@ services:
 
 volumes:
   postgres-data:
-  konga-data:
