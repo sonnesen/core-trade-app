@@ -11,7 +11,7 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 
 /**
  * Keystore PKCS12 descartável para os testes {@code @SpringBootTest}. Os certificados reais
- * (certificates/<serviço>/*.p12) são gerados por certificates/generate-all.sh e ficam fora do git,
+ * ({@code certificates/<serviço>/*.p12}) são gerados por certificates/generate-all.sh e ficam fora do git,
  * mas o contexto Spring carrega os SSL bundles já na inicialização: sem este keystore, um clone
  * limpo não passa em contextLoads. Gerado com o keytool do próprio JDK, uma vez por JVM de teste.
  */
