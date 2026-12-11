@@ -28,7 +28,7 @@ services:
       start_period: 30s
 
   keycloak:
-    image: quay.io/keycloak/keycloak:26.0.0
+    image: quay.io/keycloak/keycloak:26.8.2
     container_name: keycloak
     environment:
       KC_DB: postgres
@@ -36,8 +36,8 @@ services:
       KC_DB_SCHEMA: keycloak
       KC_DB_USERNAME: keycloak_user
       KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?defina em dev-infrastructure/.env (cp .env.example .env)}
-      KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN_USER:?defina em dev-infrastructure/.env (cp .env.example .env)}
-      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?defina em dev-infrastructure/.env (cp .env.example .env)}
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USER:?defina em dev-infrastructure/.env (cp .env.example .env)}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?defina em dev-infrastructure/.env (cp .env.example .env)}
       KC_HOSTNAME: localhost
       # Credenciais consumidas por DatabaseConfiguration (keycloak-user-storage) para o pool
       # HikariCP do User Storage SPI customizado - schema/role separados dos usados pelo
