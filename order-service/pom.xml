@@ -31,6 +31,7 @@
 		<java.version>25</java.version>
 		<spring-cloud.version>2025.1.2</spring-cloud.version>
 		<jacoco.version>0.8.16</jacoco.version>
+		<checkstyle.version>14.5.0</checkstyle.version>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -197,6 +198,55 @@
 								</rule>
 							</rules>
 						</configuration>
+					</execution>
+				</executions>
+			</plugin>
+			<!--
+			  Estilo mínimo (imports, chaves obrigatórias, nomes), em código de produção e de testes.
+			  Regras inline para valerem também no build do Dockerfile, que só copia pom.xml e src.
+			  Nomes de método aceitam "_" por causa dos testes (ex.: post_corpoInvalido_deveRetornar400).
+			-->
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-checkstyle-plugin</artifactId>
+				<version>3.6.0</version>
+				<dependencies>
+					<dependency>
+						<groupId>com.puppycrawl.tools</groupId>
+						<artifactId>checkstyle</artifactId>
+						<version>${checkstyle.version}</version>
+					</dependency>
+				</dependencies>
+				<configuration>
+					<includeTestSourceDirectory>true</includeTestSourceDirectory>
+					<consoleOutput>true</consoleOutput>
+					<violationSeverity>warning</violationSeverity>
+					<checkstyleRules>
+						<module name="Checker">
+							<module name="TreeWalker">
+								<module name="UnusedImports"/>
+								<module name="AvoidStarImport"/>
+								<module name="RedundantImport"/>
+								<module name="NeedBraces"/>
+								<module name="PackageName"/>
+								<module name="TypeName"/>
+								<module name="MethodName"><property name="format" value="^[a-z][a-zA-Z0-9_]*$"/></module>
+								<module name="MemberName"/>
+								<module name="ParameterName"/>
+								<module name="LocalVariableName"/>
+								<module name="StaticVariableName"/>
+								<module name="ConstantName"/>
+							</module>
+						</module>
+					</checkstyleRules>
+				</configuration>
+				<executions>
+					<execution>
+						<id>checkstyle</id>
+						<phase>verify</phase>
+						<goals>
+							<goal>check</goal>
+						</goals>
 					</execution>
 				</executions>
 			</plugin>
