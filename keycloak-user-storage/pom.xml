@@ -33,6 +33,9 @@
     <mockito.version>5.14.2</mockito.version>
     <!-- Mesma versão que o Spring Boot 4.1 gerencia nos três serviços. -->
     <testcontainers.version>2.0.5</testcontainers.version>
+    <!-- Vazio por padrão; o prepare-agent do JaCoCo, quando roda, preenche com o agente de
+         cobertura. O surefire referencia como @{argLine} (avaliado tarde), ver abaixo. -->
+    <argLine></argLine>
   </properties>
 
   <dependencies>
@@ -155,8 +158,10 @@
           <!-- Byte Buddy (usado pelo Mockito para gerar mocks) ainda não tem suporte oficial ao
                bytecode do Java 25 nesta versão do Mockito; a flag experimental libera o suporte
                preliminar. Sem isso, qualquer @Mock de uma classe concreta falha com
-               "Java 25 (69) is not supported by the current version of Byte Buddy". -->
-          <argLine>-Dnet.bytebuddy.experimental=true</argLine>
+               "Java 25 (69) is not supported by the current version of Byte Buddy".
+               @{argLine} mantém o que outros plugins (ex.: o agente do JaCoCo) puseram na
+               propriedade; um valor fixo aqui o descartava e a cobertura não era medida. -->
+          <argLine>@{argLine} -Dnet.bytebuddy.experimental=true</argLine>
         </configuration>
       </plugin>
 
