@@ -44,14 +44,21 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
-          cache: maven
 
-      # Os testes @SpringBootTest carregam os keystores mTLS de ../certificates/<serviço>/
-      # (fora do git). Mesmo passo 1 do README; o Postgres vem do Testcontainers.
-      - name: Gerar certificados mTLS
-        if: matrix.module != 'keycloak-user-storage'
-        working-directory: certificates
-        run: ./generate-all.sh
+      # Um cache por módulo. Com o "cache: maven" do setup-java, os 4 jobs usavam a mesma chave
+      # (hash de todos os pom.xml): o primeiro a terminar salvava só as dependências do próprio
+      # módulo, os outros davam "cache hit", nunca salvavam as deles e baixavam tudo do Maven
+      # Central a cada execução (origem dos 429). Quando o pom muda, o restore-keys reaproveita
+      # o cache anterior do módulo e só a diferença é baixada.
+      - name: Cache do Maven
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-${{ matrix.module }}-${{ hashFiles(format('{0}/pom.xml', matrix.module), format('{0}/.mvn/wrapper/maven-wrapper.properties', matrix.module)) }}
+          restore-keys: |
+            maven-${{ matrix.module }}-
 
       # Só downloads (distribuição do Maven pelo wrapper, plugins e dependências), com novas
       # tentativas: o Maven Central às vezes responde 429 quando os 4 jobs baixam tudo ao mesmo
