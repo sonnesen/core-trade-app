@@ -9,6 +9,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -146,6 +148,54 @@ class CustomUserStorageProviderTest {
         when(repository.count()).thenReturn(42);
 
         assertEquals(42, provider.getUsersCount(realm));
+    }
+
+    @Test
+    void getUserByUsernameReturnsAdapterWhenFound() {
+        when(repository.findByUsername("alice"))
+                .thenReturn(Optional.of(new ExternalUser(EXTERNAL_ID, "alice", "alice@example.com", true)));
+
+        UserModel result = provider.getUserByUsername(realm, "alice");
+
+        assertNotNull(result);
+        assertEquals("alice@example.com", result.getEmail());
+    }
+
+    @Test
+    void getUserByEmailReturnsNullWhenNotFound() {
+        when(repository.findByEmail("nobody@example.com")).thenReturn(Optional.empty());
+
+        assertNull(provider.getUserByEmail(realm, "nobody@example.com"));
+    }
+
+    @Test
+    void searchForUserStreamUsesSearchParam() {
+        when(repository.search("ali", 0, 10))
+                .thenReturn(List.of(new ExternalUser(EXTERNAL_ID, "alice", "alice@example.com", true)));
+
+        List<UserModel> result = provider.searchForUserStream(realm, Map.of(UserModel.SEARCH, "ali"), 0, 10)
+                .toList();
+
+        assertEquals(1, result.size());
+        assertEquals("alice", result.get(0).getUsername());
+    }
+
+    @Test
+    void searchForUserStreamFallsBackToUsernameParam() {
+        // Sem "search" (ex.: busca por username exato do Keycloak), usa o parâmetro "username".
+        when(repository.search("alice", 0, 10)).thenReturn(List.of());
+
+        assertEquals(0, provider.searchForUserStream(realm, Map.of(UserModel.USERNAME, "alice"), 0, 10)
+                .count());
+    }
+
+    @Test
+    void isConfiguredForPasswordOnlyWhenHashExists() {
+        UserModel user = userWithId(PREFIXED_ID);
+        when(repository.findPasswordHash(EXTERNAL_ID)).thenReturn(Optional.of(PASSWORD_HASH));
+
+        assertTrue(provider.isConfiguredFor(realm, user, PasswordCredentialModel.TYPE));
+        assertFalse(provider.isConfiguredFor(realm, mock(UserModel.class), "otp"));
     }
 
     private UserModel userWithId(String id) {
