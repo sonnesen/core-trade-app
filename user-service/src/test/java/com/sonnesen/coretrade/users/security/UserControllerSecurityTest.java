@@ -24,8 +24,8 @@ import com.sonnesen.coretrade.users.dto.UserResponse;
 import com.sonnesen.coretrade.users.service.UserService;
 
 /**
- * Testa somente as regras de autorização declaradas em {@link SecurityConfig} (GET autenticado,
- * escrita exige ROLE_ADMIN) - não testa o parsing de claims do
+ * Testa somente as regras de autorização declaradas em {@link SecurityConfig} (leitura e escrita
+ * exigem ROLE_ADMIN) - não testa o parsing de claims do
  * {@link CustomJwtAuthenticationConverter} em si (aqui as authorities são atribuídas
  * diretamente via {@code jwt().authorities(...)} do spring-security-test).
  */
@@ -53,11 +53,29 @@ class UserControllerSecurityTest {
     }
 
     @Test
-    void get_autenticadoSemRoleAdmin_deveRetornar200() throws Exception {
+    void get_semRoleAdmin_deveRetornar403() throws Exception {
         when(userService.findAll()).thenReturn(List.of());
 
         mockMvc.perform(get("/v1/users")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void get_comRoleOperator_deveRetornar403() throws Exception {
+        when(userService.findAll()).thenReturn(List.of());
+
+        mockMvc.perform(get("/v1/users")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_OPERATOR"))))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void get_comRoleAdmin_deveRetornar200() throws Exception {
+        when(userService.findAll()).thenReturn(List.of());
+
+        mockMvc.perform(get("/v1/users")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
                 .andExpect(status().isOk());
     }
 

@@ -26,8 +26,8 @@ import com.sonnesen.coretrade.orders.dto.OrderResponse;
 import com.sonnesen.coretrade.orders.service.OrderService;
 
 /**
- * Testa somente as regras de autorização declaradas em {@link SecurityConfig} (GET autenticado,
- * escrita exige ADMIN ou OPERATOR).
+ * Testa somente as regras de autorização declaradas em {@link SecurityConfig} (leitura e escrita
+ * exigem ADMIN ou OPERATOR).
  */
 @WebMvcTest(OrderController.class)
 @Import(SecurityConfig.class)
@@ -51,11 +51,20 @@ class OrderControllerSecurityTest {
     }
 
     @Test
-    void get_autenticadoSemRole_deveRetornar200() throws Exception {
+    void get_semAdminOuOperator_deveRetornar403() throws Exception {
         when(orderService.findAll()).thenReturn(List.of());
 
         mockMvc.perform(get("/v1/orders")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void get_comRoleOperator_deveRetornar200() throws Exception {
+        when(orderService.findAll()).thenReturn(List.of());
+
+        mockMvc.perform(get("/v1/orders")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_OPERATOR"))))
                 .andExpect(status().isOk());
     }
 

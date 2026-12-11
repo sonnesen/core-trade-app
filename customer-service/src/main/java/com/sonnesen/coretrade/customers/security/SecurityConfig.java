@@ -22,7 +22,8 @@ public class SecurityConfig {
         http
             .authorizeHttpRequests(authz -> authz
                 .requestMatchers("/actuator/health", "/actuator/info").permitAll()
-                .requestMatchers(HttpMethod.GET, "/v1/customers/**").authenticated()
+                // Leitura exige o mesmo papel da escrita: a listagem expõe e-mail e telefone dos clientes.
+                .requestMatchers(HttpMethod.GET, "/v1/customers/**").hasAnyRole("ADMIN", "OPERATOR")
                 // Gerenciar clientes é operação de negócio do dia a dia, não só
                 // administrativa - por isso ADMIN ou OPERATOR, diferente do user-service
                 // (gestão de contas de acesso, mais sensível, só ADMIN).

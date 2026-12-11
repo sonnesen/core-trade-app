@@ -22,7 +22,8 @@ public class SecurityConfig {
         http
             .authorizeHttpRequests(authz -> authz
                 .requestMatchers("/actuator/health", "/actuator/info").permitAll()
-                .requestMatchers(HttpMethod.GET, "/v1/orders/**").authenticated()
+                // Leitura exige o mesmo papel da escrita.
+                .requestMatchers(HttpMethod.GET, "/v1/orders/**").hasAnyRole("ADMIN", "OPERATOR")
                 // Gerenciar pedido é operação de negócio do dia a dia, mesmo racional usado
                 // no customer-service.
                 .requestMatchers(HttpMethod.POST, "/v1/orders/**").hasAnyRole("ADMIN", "OPERATOR")

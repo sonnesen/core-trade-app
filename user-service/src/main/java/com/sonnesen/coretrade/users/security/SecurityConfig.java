@@ -29,7 +29,8 @@ public class SecurityConfig {
         http
             .authorizeHttpRequests(authz -> authz
                 .requestMatchers("/actuator/health", "/actuator/info").permitAll()
-                .requestMatchers(HttpMethod.GET, "/v1/users/**").authenticated()
+                // Leitura exige o mesmo papel da escrita: contas de acesso são dado sensível, só ADMIN.
+                .requestMatchers(HttpMethod.GET, "/v1/users/**").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.POST, "/v1/users/**").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.PUT, "/v1/users/**").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.DELETE, "/v1/users/**").hasRole("ADMIN")
