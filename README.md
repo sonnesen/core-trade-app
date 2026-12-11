@@ -140,7 +140,7 @@ Rodar sempre a partir do diretório do módulo (não há POM raiz):
 Depois de qualquer mudança, o jar da SPI precisa ser **rebuildado e copiado manualmente**:
 
 ```bash
-./mvnw -f keycloak-user-storage/pom.xml clean package
+(cd keycloak-user-storage && ./mvnw clean package)
 cp keycloak-user-storage/target/keycloak-user-storage-1.0.0.jar dev-infrastructure/providers/
 docker compose -f dev-infrastructure/compose.yaml restart keycloak
 ```
