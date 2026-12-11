@@ -46,13 +46,6 @@ jobs:
           java-version: "25"
           cache: maven
 
-      # Os testes @SpringBootTest carregam os keystores mTLS de ../certificates/<serviço>/
-      # (fora do git). Mesmo passo 1 do README; o Postgres vem do Testcontainers.
-      - name: Gerar certificados mTLS
-        if: matrix.module != 'keycloak-user-storage'
-        working-directory: certificates
-        run: ./generate-all.sh
-
       # Só downloads (distribuição do Maven pelo wrapper, plugins e dependências), com novas
       # tentativas: o Maven Central às vezes responde 429 quando os 4 jobs baixam tudo ao mesmo
       # tempo com o cache vazio. Os testes ficam no passo seguinte e nunca são repetidos.
