@@ -3,11 +3,11 @@ server:
   ssl:
     enabled: true
     key-store: ${SERVER_SSL_KEY_STORE:../certificates/customer-service/customer-service.p12}
-    key-store-password: ${SERVER_SSL_KEY_STORE_PASSWORD:changeit}
+    key-store-password: ${SERVER_SSL_KEY_STORE_PASSWORD}
     key-store-type: ${SERVER_SSL_KEY_STORE_TYPE:PKCS12}
     key-alias: ${SERVER_SSL_KEY_ALIAS:customer-service}
     trust-store: ${SERVER_SSL_TRUST_STORE:../certificates/customer-service/truststore.p12}
-    trust-store-password: ${SERVER_SSL_TRUST_STORE_PASSWORD:changeit}
+    trust-store-password: ${SERVER_SSL_TRUST_STORE_PASSWORD}
     trust-store-type: ${SERVER_SSL_TRUST_STORE_TYPE:PKCS12}
     client-auth: need  # Exige que o cliente também apresente certificado (mTLS)
 
@@ -20,7 +20,7 @@ spring:
     # role já provisionados em dev-infrastructure/postgres/init/01-create-schemas.sql.
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:microservices}?currentSchema=customers
     username: ${DB_USER:customers_user}
-    password: ${DB_PASS:customers_password}
+    password: ${DB_PASS}
     driver-class-name: org.postgresql.Driver
 
   data:

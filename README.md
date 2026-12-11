@@ -177,10 +177,14 @@ docker build -t customer-service customer-service
 docker run --rm -p 8081:8081 \
   --user "$(id -u):$(id -g)" \
   -v "$PWD/certificates:/certificates:ro" \
-  -e DB_HOST=host.docker.internal \
+  -e DB_HOST=host.docker.internal -e DB_PASS=customers_password \
+  -e SERVER_SSL_KEY_STORE_PASSWORD=changeit -e SERVER_SSL_TRUST_STORE_PASSWORD=changeit \
   -e KEYCLOAK_JWK_SET_URI=http://host.docker.internal:8080/realms/my-realm/protocol/openid-connect/certs \
   customer-service
 ```
+
+Sem o perfil `dev`, as senhas (`DB_PASS` e as dos keystores) são obrigatórias: o serviço para na
+inicialização dizendo quais faltam. Os valores acima são os de desenvolvimento.
 
 Portas: customer-service 8081, order-service 8082, user-service 8083 (todas HTTPS com mTLS). No
 Linux, acrescente `--add-host=host.docker.internal:host-gateway` para alcançar o Postgres e o

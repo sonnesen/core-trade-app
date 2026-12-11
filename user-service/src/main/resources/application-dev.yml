@@ -5,3 +5,14 @@ logging:
   level:
     org.springframework.security: DEBUG
     org.springframework.web: DEBUG
+
+# Senhas de desenvolvimento (as mesmas de dev-infrastructure/.env.example e de
+# certificates/certs.properties). Fora deste perfil não há valor padrão: RequiredSecretsCheck
+# exige DB_PASS e as senhas dos keystores.
+spring:
+  datasource:
+    password: ${DB_PASS:users_password}
+server:
+  ssl:
+    key-store-password: ${SERVER_SSL_KEY_STORE_PASSWORD:changeit}
+    trust-store-password: ${SERVER_SSL_TRUST_STORE_PASSWORD:changeit}
