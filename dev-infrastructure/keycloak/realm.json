@@ -8,10 +8,10 @@
       "enabled": true,
       "publicClient": false,
       "secret": "my-secret",
-      "redirectUris": ["*"],
+      "redirectUris": [],
       "serviceAccountsEnabled": true,
       "protocol": "openid-connect",
-      "standardFlowEnabled": true,
+      "standardFlowEnabled": false,
       "implicitFlowEnabled": false,
       "directAccessGrantsEnabled": true
     }
